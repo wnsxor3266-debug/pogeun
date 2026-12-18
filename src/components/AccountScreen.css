@@ -210,3 +210,5 @@
   .ac-form:has(.ac-agreement) input:not([type=checkbox]) { min-height: 44px; }
   .ac-agreement a { padding: 6px 0; }
 }
+.ac-docs { display: flex; flex-wrap: wrap; gap: 0 18px; }
+.ac-agreement .ac-docs a { display: inline-flex; align-items: center; min-height: 42px; }

@@ -67,7 +67,7 @@ export default function SyncSettings({store}: {store: SleepStore}) {
     </> : <>
       <p>지금은 이 브라우저에만 기록돼요. 동기화를 켜면 계정에 새 기록을 저장하고 다른 기기에서도 확인할 수 있어요.</p>
       <div className="sync-consent">
-        <h3>수면 정보 수집·이용 동의 (선택)</h3>
+        <h3>수면 정보(민감정보) 수집·이용 동의 (선택)</h3>
         <p>기기 간 동기화를 위해 기록 날짜, 수면·기상 시각, 수면 시간과 질, 점수, 최근 수면 계획과 동의 이력을 저장해요. 동기화를 끄거나 탈퇴할 때 서버 기록을 삭제해요.</p>
         <p>동의하지 않아도 기기에서 계산하고 기록할 수 있어요. 기존 기록은 직접 가져오기를 선택할 때만 복사돼요.</p>
         <label className="ac-check">
@@ -81,7 +81,7 @@ export default function SyncSettings({store}: {store: SleepStore}) {
     {!confirm && warning}
     {confirm && <Sheet title={confirm !== 'erase' ? '이 기기 기록 가져오기' : '서버 기록을 삭제할까요?'} onClose={close}>
       {confirm !== 'erase' ? <>
-        <p className="sheet-note">이 브라우저에 있는 {count ? '수면 기록 ' + count + '일치' : ''}{count && hasPlan ? '와 ' : ''}{hasPlan ? '수면 계획 한 개' : ''}를 계정에 복사해요. 내 기록인지 확인해 주세요.</p>
+        <p className="sheet-note">이 브라우저에서 {count ? '수면 기록 ' + count + '일치' : ''}{count && hasPlan ? '와 ' : ''}{hasPlan ? '수면 계획 한 개' : ''}를 계정에 복사해요. 내 기록인지 확인해 주세요.</p>
         <p className="sheet-note">같은 날짜의 기록과 기존 계정 계획은 덮어쓰지 않아요. 기기 원본도 그대로 남아요.</p>
         <button className="gold-action" disabled={pending} onClick={() => void run(() => store.importDevice(confirm), '이 기기의 기록을 계정에 복사했어요.')}>내 기록 복사하기</button>
       </> : <>

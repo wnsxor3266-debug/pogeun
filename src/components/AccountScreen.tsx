@@ -44,7 +44,7 @@ function PasswordField({ title, name = 'password', purpose, hint = false }: {
           {visible ? <EyeOff size={19} aria-hidden /> : <Eye size={19} aria-hidden />}
         </button>
       </div>
-      {hint && <p className="ac-hint" id={id + '-hint'}>10자 이상, UTF-8 기준 72바이트까지 입력할 수 있어요.</p>}
+      {hint && <p className="ac-hint" id={id + '-hint'}>10자 이상으로 만들어 주세요. 한글만 쓰면 최대 24자예요.</p>}
     </div>
   )
 }
@@ -225,7 +225,7 @@ export default function AccountScreen({ children }: { children: ReactNode }) {
         {deleting && (
           <Sheet title="회원 탈퇴" onClose={closeDeletion}>
             <form className="ac-form" onSubmit={remove} aria-busy={pending}>
-              <p className="sheet-note">계정과 서버에 저장한 회원 기록을 삭제해요. 이 기기의 게스트 기록은 남아 있어요.</p>
+              <p className="sheet-note">계정과 서버의 회원 기록을 삭제해요. 파일이 필요하면 먼저 수면 기록에서 내려받아 주세요. 이 기기의 게스트 기록은 남아요.</p>
               {user.email && <input type="hidden" name="email" autoComplete="username" value={user.email} />}
               <PasswordField title="현재 비밀번호" purpose="current-password" />
               <label className="ac-check">
@@ -309,8 +309,11 @@ export default function AccountScreen({ children }: { children: ReactNode }) {
             )}
             {view === 'signUp' && (
               <div className="ac-agreement">
-                <p>가입과 인증을 위해 이메일과 인증 정보를 탈퇴 시까지 보관해요. 동의하지 않으면 게스트로 이용할 수 있어요.</p>
-                <a href="#privacy" target="_blank" rel="noopener noreferrer">개인정보 처리방침 보기 (새 창)</a>
+                <p>가입과 인증을 위해 이메일, 계정 식별자, 인증 정보와 연령 확인·동의 내역을 탈퇴 시까지 보관해요. 동의하지 않아도 게스트로 이용할 수 있어요.</p>
+                <div className="ac-docs">
+                  <a href="#privacy" target="_blank" rel="noopener noreferrer">개인정보 처리방침 (새 창)</a>
+                  <a href="#terms" target="_blank" rel="noopener noreferrer">이용 안내 (새 창)</a>
+                </div>
                 <label className="ac-check"><input type="checkbox" name="age" required /><span>만 14세 이상이에요. (필수)</span></label>
                 <label className="ac-check"><input type="checkbox" name="privacy" required /><span>계정용 개인정보 수집·이용에 동의해요. (필수)</span></label>
               </div>

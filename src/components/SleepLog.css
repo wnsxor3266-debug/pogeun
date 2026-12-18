@@ -385,3 +385,14 @@
 .sleep-log .sl-reference button { margin-left: auto; padding: 0; text-decoration: underline; text-underline-offset: 4px; }
 .sleep-log .sl-reference p { font-size: 13px; margin-top: 4px; }
 .sleep-log .sl-form .sl-difference { margin: 4px 0; text-align: center; color: var(--sl-sub); font-size: 14px; }
+
+.sl-export {
+  display: inline-flex;
+  justify-self: end;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-size: 15px;
+  color: var(--sl-sub);
+}
+.sl-export:hover { color: var(--sl-gold); }

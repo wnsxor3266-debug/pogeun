@@ -136,6 +136,23 @@ export function useSleepStore() {
   return {
     owner, synced, logs, plan, issue, pending, ready: Boolean(current),
     updatedAt: current?.updatedAt, refresh,
+    async exportSnapshot() {
+      if (!current || issue || lock.current) throw new Error(readFailure)
+      const id = generation.current
+      // Never export a stale account after revocation, or replace the selection
+      // with guest data if another device has just withdrawn consent.
+      if (synced && owner) {
+        const snapshot = await readCloud(owner)
+        if (generation.current !== id || lock.current || snapshot.revision !== current.revision) {
+          throw new Error(conflict)
+        }
+        await memberToken(owner)
+        if (generation.current !== id) throw new Error(sessionFailure)
+        return snapshot.data
+      }
+      if (JSON.stringify(guest()) !== JSON.stringify(current.data)) throw new Error(conflict)
+      return current.data
+    },
     async enable() {
       if (synced) throw new Error(conflict)
       await write({logs: [], plan: null})

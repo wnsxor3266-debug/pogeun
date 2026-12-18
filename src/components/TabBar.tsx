@@ -7,7 +7,7 @@ const TABS = [
   { id: 'store', label: '스토어', Icon: ShoppingBag },
 ] as const
 
-export type Page = typeof TABS[number]['id'] | 'guide' | 'privacy' | 'account'
+export type Page = typeof TABS[number]['id'] | 'guide' | 'privacy' | 'terms' | 'account'
 
 export default function TabBar({ active, logStreak }: { active: Page; logStreak: number }) {
   return (

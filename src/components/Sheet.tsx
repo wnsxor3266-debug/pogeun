@@ -15,7 +15,7 @@ export default function Sheet({ title, children, onClose }: {
   }, [])
   return (
     <dialog ref={ref} className="sheet" aria-labelledby={titleId}
-      onCancel={onClose} onClick={event => { if (event.target === ref.current) onClose() }}>
+      onCancel={event => { event.preventDefault(); onClose() }} onClick={event => { if (event.target === ref.current) onClose() }}>
       <div className="sheet-body">
         <div className="sheet-head">
           <h2 id={titleId}>{title}</h2>

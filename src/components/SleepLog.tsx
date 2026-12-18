@@ -15,6 +15,7 @@ import {
 import type { SleepStore } from '../useSleepStore'
 import { timeString } from '../sleepPlan'
 import TodayTip from './TodayTip'
+import SleepExport from './SleepExport'
 import './SleepLog.css'
 
 const FEELINGS = ['뒤척였어요', '자주 깼어요', '보통이었어요', '잘 잤어요', '푹 잤어요']
@@ -287,6 +288,7 @@ function SleepLog({ store }: { store: SleepStore }) {
           {limit < history.length && <button className="sl-more" onClick={() => setLimit(limit + PAGE_SIZE)}>기록 더 보기</button>}
         </section>
       )}
+      <SleepExport store={store} />
     </div>
   )
 }

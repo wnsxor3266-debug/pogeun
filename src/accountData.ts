@@ -78,7 +78,7 @@ export function unpackPlan(value: StoredPlan | null): PlanOption | null {
 }
 
 // Rebuild each object from allowed fields, including for explicitly imported guest data.
-function parseSleepData(value: unknown): SleepData {
+export function parseSleepData(value: unknown): SleepData {
   const raw = record(value)
   check(Array.isArray(raw.logs))
   const dates = new Set<string>()
