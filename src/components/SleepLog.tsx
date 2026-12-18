@@ -3,19 +3,17 @@ import { Moon, Sun } from 'lucide-react'
 import { formatDuration } from '../sleepAge'
 import {
   addDays,
-  addSleepLog,
   calculateStreak,
-  deleteSleepLog,
   formatClockTime,
   formatDateLabel,
   formatShortDate,
   getTodayDate,
   localDateKey,
-  loadSleepLogs,
   sleepDurationMinutes,
   type SleepLogEntry,
 } from '../sleepLog'
-import { loadPlan, timeString } from '../sleepPlan'
+import type { SleepStore } from '../useSleepStore'
+import { timeString } from '../sleepPlan'
 import TodayTip from './TodayTip'
 import './SleepLog.css'
 
@@ -93,10 +91,9 @@ function ScoreChart({ logs, end }: { logs: SleepLogEntry[]; end: string }) {
   )
 }
 
-function SleepLog({ onChange }: { onChange: () => void }) {
+function SleepLog({ store }: { store: SleepStore }) {
   const today = getTodayDate()
-  const [plan] = useState(loadPlan)
-  const [logs, setLogs] = useState(loadSleepLogs)
+  const {plan, logs, pending} = store
   const [date, setDate] = useState(today)
   const existing = logs.find((entry) => entry.date === date)
   const [draft, setDraft] = useState<typeof DEFAULTS>(existing ?? DEFAULTS)
@@ -129,31 +126,28 @@ function SleepLog({ onChange }: { onChange: () => void }) {
     form.current?.scrollIntoView({ block: 'start' })
   }
 
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!validDate || duration === null) return
     try {
-      addSleepLog(bedTime, wakeTime, quality, date)
+      await store.saveLog(bedTime, wakeTime, quality, date)
     } catch {
       setSaveError(true)
       return
     }
-    setLogs(loadSleepLogs())
     setSaved(true)
     setSaveError(false)
     setDeleteMessage('')
     setDeleting(null)
-    onChange()
   }
 
-  function remove(day: string) {
+  async function remove(day: string) {
     try {
-      deleteSleepLog(day)
+      await store.removeLog(day)
     } catch {
-      setDeleteMessage('삭제하지 못했어요. 브라우저의 저장 권한을 확인해 주세요.')
+      setDeleteMessage('삭제하지 못했어요. 저장 상태를 확인하고 다시 시도해 주세요.')
       return
     }
-    setLogs(loadSleepLogs())
     if (day === date) {
       setDraft(DEFAULTS)
       setSaved(false)
@@ -161,7 +155,6 @@ function SleepLog({ onChange }: { onChange: () => void }) {
     }
     setDeleting(null)
     setDeleteMessage(formatDateLabel(day) + ' 기록을 삭제했어요.')
-    onChange()
   }
 
   return (
@@ -245,12 +238,12 @@ function SleepLog({ onChange }: { onChange: () => void }) {
             </div>
           </fieldset>
 
-          <button className="sl-save" type="submit" disabled={!validDate || duration === null}>
+          <button className="sl-save" type="submit" disabled={!validDate || duration === null || pending}>
             {existing ? '기록 수정하기' : '기록 저장하기'}
           </button>
-          {saveError && <p className="sl-error" role="alert">저장하지 못했어요. 브라우저의 저장 권한과 남은 공간을 확인해 주세요.</p>}
+          {saveError && <p className="sl-error" role="alert">저장하지 못했어요. 연결 및 저장 권한을 확인하고 다시 시도해 주세요.</p>}
           {saved && existing && <p className="sl-saved" role="status">{formatDateLabel(date)} 기록을 저장했어요. 수면 점수는 {existing.score}점이에요.</p>}
-          <p className="sl-private">기록은 이 기기의 현재 브라우저에만 저장돼요.</p>
+          <p className="sl-private">{store.synced ? '기록은 내 계정에 저장돼요.' : '기록은 이 기기의 현재 브라우저에만 저장돼요.'}</p>
         </form>
         <ScoreChart logs={logs} end={validDate ? date : today} />
       </div>
@@ -277,7 +270,7 @@ function SleepLog({ onChange }: { onChange: () => void }) {
                       <>
                         <span>삭제할까요?</span>
                         <button onClick={() => setDeleting(null)}>취소</button>
-                        <button className="sl-danger" onClick={() => remove(day)}>삭제 확인</button>
+                        <button disabled={pending} className="sl-danger" onClick={() => remove(day)}>삭제 확인</button>
                       </>
                     ) : (
                       <>

@@ -1,21 +1,26 @@
 import './App.css'
-import { useEffect, useState } from 'react'
-import { X } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+import { UserRound, X } from 'lucide-react'
 import CloudLogo from './components/CloudLogo'
 import SleepCycleCalculator from './components/SleepCycleCalculator'
-import SleepAgeTest from './components/SleepAgeTest'
 import SleepLog from './components/SleepLog'
 import StoreScreen from './components/StoreScreen'
 import MoreScreen from './components/MoreScreen'
 import PrivacyScreen from './components/PrivacyScreen'
 import BedtimeReminder from './components/BedtimeReminder'
 import TabBar, { type Page } from './components/TabBar'
-import { calculateStreak, loadSleepLogs } from './sleepLog'
+import SyncSettings, { LoadStatus } from './components/SyncSettings'
+import { useAccount } from './account'
+import { useSleepStore } from './useSleepStore'
+import { calculateStreak } from './sleepLog'
 import { trackCustom, trackPageView } from './metaPixel'
 import './shell.css'
 
+const SleepAgeTest = lazy(() => import('./components/SleepAgeTest'))
+const AccountScreen = lazy(() => import('./components/AccountScreen'))
+
 const titles: Record<Page, string> = {
-  home: '수면 계산기', log: '수면 기록', store: '스토어',
+  home: '수면 계산기', account: '내 계정', log: '수면 기록', store: '스토어',
   'sleep-test': '수면 나이 테스트', guide: '수면 가이드', privacy: '개인정보 처리방침',
 }
 
@@ -23,11 +28,15 @@ const currentPage = (): Page => {
   const name = location.hash.slice(1)
   return Object.hasOwn(titles, name) ? name as Page : 'home'
 }
-const getStreak = () => calculateStreak(loadSleepLogs())
 
 function App() {
   const [page, setPage] = useState(currentPage)
-  const [streak, setStreak] = useState(getStreak)
+  const account = useAccount()
+  const store = useSleepStore()
+  const streak = calculateStreak(store.logs)
+  const dataPage = page === 'home' || page === 'log'
+  const storeKey = (store.owner ?? 'guest') + (store.synced ? '-cloud' : '-local')
+
   const [updateAvailable, setUpdateAvailable] = useState(false)
 
   useEffect(() => {
@@ -39,7 +48,6 @@ function App() {
       const next = currentPage()
       if (next === 'home' || next === 'store') trackPageView()
       setPage(next)
-      setStreak(getStreak())
     }
     worker?.addEventListener('controllerchange', onUpdate)
     window.addEventListener('appinstalled', onInstalled)
@@ -65,20 +73,33 @@ function App() {
             <CloudLogo size={41} />포근
           </a>
           <TabBar active={page} logStreak={streak} />
-          <BedtimeReminder />
+          <div className="toolbar-actions">
+            <BedtimeReminder />
+            {account.configured && <a className="account-link" href="#account" aria-current={page === 'account' ? 'page' : undefined}
+              aria-label={account.user ? '내 계정' : '로그인'}>
+              <UserRound size={18} /><span>{account.user ? '내 계정' : '로그인'}</span>
+            </a>}
+          </div>
         </div>
       </header>
       <main className={'site-width main-view main-view--' + page}>
-        {subpage && <div className="subpage-header">
-          <h1>{titles[page]}</h1><a className="icon-control" href="#home" aria-label="닫고 홈으로"><X size={23} /></a>
-        </div>}
-        {page === 'home' && <SleepCycleCalculator />}
-        {page === 'log' && <SleepLog onChange={() => setStreak(getStreak())} />}
-        {page === 'sleep-test' && <SleepAgeTest />}
-        {page === 'store' && <StoreScreen />}
-        {page === 'guide' && <MoreScreen onOpenSleepTest={() => { location.hash = 'sleep-test' }}
-          onOpenPrivacy={() => { location.hash = 'privacy' }} />}
-        {page === 'privacy' && <PrivacyScreen />}
+        <Suspense fallback={<p role="status" className="sync-alert">화면을 불러오고 있어요.</p>}>
+          {subpage && <div className="subpage-header">
+            <h1>{titles[page]}</h1><a className="icon-control" href="#home" aria-label="닫고 홈으로"><X size={23} /></a>
+          </div>}
+          {dataPage && <LoadStatus store={store} />}
+          {store.ready && !store.issue && page === 'home' && <SleepCycleCalculator key={storeKey} store={store} />}
+          {store.ready && !store.issue && page === 'log' && <SleepLog key={storeKey} store={store} />}
+          {page === 'account' && <>
+            {account.callbackError && <p role="alert" className="sync-alert">{account.callbackError}</p>}
+            <AccountScreen><SyncSettings key={account.user?.id} store={store} /></AccountScreen>
+          </>}
+          {page === 'sleep-test' && <SleepAgeTest />}
+          {page === 'store' && <StoreScreen />}
+          {page === 'guide' && <MoreScreen onOpenSleepTest={() => { location.hash = 'sleep-test' }}
+            onOpenPrivacy={() => { location.hash = 'privacy' }} />}
+          {page === 'privacy' && <PrivacyScreen />}
+        </Suspense>
       </main>
       <footer className="site-width site-footer">
         <span>© 포근</span><a href="#guide">수면 가이드</a><a href="#privacy">개인정보 처리방침</a>

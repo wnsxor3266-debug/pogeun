@@ -1,0 +1,212 @@
+.ac-page {
+  width: min(100%, 480px);
+  margin: clamp(24px, 5vw, 64px) auto 0;
+  line-height: 1.55;
+  letter-spacing: -.022em;
+}
+
+.ac-page h1 {
+  font-size: clamp(25px, 4vw, 31px);
+  line-height: 1.32;
+  font-weight: 720;
+  letter-spacing: -.045em;
+  outline: none;
+}
+
+.ac-panel {
+  padding: clamp(23px, 4vw, 38px) clamp(20px, 4vw, 38px) 22px;
+  background:
+    radial-gradient(1.5px 1.5px at 75% 42px, #f2d792, transparent),
+    radial-gradient(2px 2px at 18% 88px, #cbccff, transparent),
+    radial-gradient(2px 2px at 31% 36px, #cbccff, transparent),
+    radial-gradient(ellipse at 50% -60px, #39436a 0, transparent 56%),
+    #222840;
+  border: 1px solid var(--line);
+  border-radius: 28px;
+  box-shadow: inset 0 1px 0 #ffffff08, 0 18px 48px -24px #07091e70;
+}
+
+.ac-intro {
+  display: grid;
+  gap: 9px;
+  grid-template-columns: minmax(0, 1fr);
+  text-align: center;
+  margin-bottom: 26px;
+}
+
+.ac-panel.ac-intro { margin-bottom: 0; }
+.ac-mark { color: var(--gold); margin: 0 auto 4px; }
+.ac-intro p, .ac-links, .ac-profile p { color: var(--soft); font-size: 15px; }
+.ac-intro a { margin-top: 14px; }
+.ac-intro p, .ac-settings p { text-wrap: pretty; }
+
+.ac-form, .ac-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 17px;
+}
+
+.ac-field { gap: 8px; }
+.ac-field > label { font-size: 15px; font-weight: 600; color: #e5e9ff; }
+.ac-entry {
+  display: flex;
+  gap: 11px;
+  align-items: center;
+  padding-left: 15px;
+  border-radius: 14px;
+  border: 1px solid rgb(176 189 229 / 40%);
+  background: #171d33;
+  color: var(--soft);
+}
+
+.ac-entry > svg { flex: none; }
+.ac-entry:focus-within { border-color: var(--gold); box-shadow: 0 0 0 3px #edca8317; }
+.ac-entry input {
+  border: 0;
+  min-width: 0;
+  flex: 1;
+  width: 100%;
+  min-height: 51px;
+  padding: 0 10px 0 0;
+  background: transparent;
+  color: var(--ivory);
+  font-size: 16px;
+  outline: none;
+  letter-spacing: 0;
+}
+
+.ac-entry input::placeholder { color: #98a2c2; }
+.ac-entry .ac-eye {
+  min-width: 46px;
+  min-height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+}
+
+.ac-hint, .ac-mail, .ac-agreement, .ac-settings p {
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--soft);
+}
+
+.ac-mail { font-size: 16px; }
+.ac-mail strong { display: block; margin-bottom: 6px; color: var(--ivory); }
+.ac-page .ac-agreement { border-top: 1px solid var(--line); padding-top: 15px; }
+.ac-agreement a { display: inline-block; color: #e0e7ff; padding: 10px 0; text-underline-offset: 3px; }
+.ac-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 0;
+  font-size: 15px;
+  line-height: 1.55;
+  color: #e8ebfd;
+  cursor: pointer;
+}
+
+.ac-check input {
+  margin: 2px 0 0;
+  flex: none;
+  width: 19px;
+  height: 19px;
+  accent-color: var(--gold);
+  cursor: pointer;
+}
+
+.ac-form .gold-action { margin-top: 4px; }
+.ac-links, .ac-switch, .ac-guest, .ac-link, .ac-delete, .ac-logout, .ac-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.ac-links, .ac-switch { flex-wrap: wrap; margin-top: 7px; gap: 0 13px; }
+.ac-links { justify-content: space-between; }
+.ac-switch {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.ac-link { font-weight: 550; font-size: 14px; }
+.ac-switch .ac-link { color: var(--gold); font-weight: 700; font-size: 15px; }
+.ac-guest { margin: 12px auto 0; color: var(--soft); width: fit-content; font-size: 15px; text-decoration: none; }
+.ac-error, .ac-status { font-size: 15px; line-height: 1.6; }
+.ac-error, .ac-danger-link { color: #ffc3ba; }
+.ac-status { justify-content: start; color: #b0e7d1; }
+.ac-status svg { flex: none; }
+
+.ac-member {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 760px);
+  gap: 22px;
+  margin-top: clamp(22px, 4vw, 42px);
+}
+
+.ac-profile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 16px;
+  align-items: center;
+}
+
+.ac-profile p { overflow-wrap: anywhere; margin-top: 3px; }
+.ac-symbol {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  color: var(--gold);
+  border: 1px solid #edca8336;
+  background: #edca8312;
+}
+
+.ac-logout {
+  padding: 0 17px;
+  border: 1px solid #e8ebff40;
+  border-radius: 24px;
+  font-size: 15px;
+}
+
+.ac-settings { display: grid; gap: 10px; justify-items: start; padding-top: 19px; border-top: 1px solid var(--line); }
+.ac-delete { min-height: 50px; font-weight: 700; background: #ffb4a7; color: #411b1a; border-radius: 14px; }
+.ac-link:disabled, .ac-delete:disabled, .ac-form .quiet-action:disabled, .ac-logout:disabled { opacity: .55; }
+.ac-spin { animation: ac-spin 1s linear infinite; }
+@keyframes ac-spin { to { transform: rotate(360deg); } }
+
+@media (hover: hover) {
+  .ac-link:hover, .ac-guest:hover { text-decoration: underline; text-underline-offset: 4px; }
+  .ac-logout:hover, .ac-eye:hover { color: var(--ivory); background: #b7c3ff16; }
+}
+
+@media (max-width: 480px) {
+  .ac-panel { border-radius: 22px; padding-bottom: 13px; }
+  .ac-intro { margin-bottom: 21px; }
+  .ac-panel.ac-intro { padding-bottom: 22px; }
+  .ac-links { gap: 0 8px; }
+  .ac-links .ac-link { font-size: 13px; }
+  .ac-profile { grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .ac-symbol { display: none; }
+  .ac-logout { padding: 0 12px; font-size: 14px; }
+}
+
+/* Leave the consent choices and form actions unobstructed on narrow screens. */
+@media (max-width: 760px) {
+  .site--account:has(.ac-form) .site-nav { display: none; }
+  .site--account:has(.ac-form) { padding-bottom: env(safe-area-inset-bottom); }
+  .ac-page:has(.ac-agreement) { margin-top: 15px; }
+  .ac-panel:has(.ac-agreement) { padding-top: 18px; }
+  .ac-panel:has(.ac-agreement) .ac-intro { margin-bottom: 16px; gap: 5px; }
+  .ac-panel:has(.ac-agreement) .ac-mark { display: none; }
+  .ac-form:has(.ac-agreement) { gap: 12px; }
+  .ac-form:has(.ac-agreement) .ac-field { gap: 5px; }
+  .ac-form:has(.ac-agreement) input:not([type=checkbox]) { min-height: 44px; }
+  .ac-agreement a { padding: 6px 0; }
+}

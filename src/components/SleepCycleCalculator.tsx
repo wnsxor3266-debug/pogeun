@@ -8,7 +8,8 @@ import { Dial, Horizon } from './PlanArtwork'
 import Sheet from './Sheet'
 import TodayTip from './TodayTip'
 import { calculateOptions, type CalcMode, type PlanOption } from '../remSleep'
-import { dayName, loadPlan, planAvailable, storePlan, timeString } from '../sleepPlan'
+import type { SleepStore } from '../useSleepStore'
+import { dayName, planAvailable, timeString } from '../sleepPlan'
 import { formatClockTime, getTodayDate, localDateKey } from '../sleepLog'
 import { formatDuration } from '../sleepAge'
 import { PRODUCTS } from '../products'
@@ -22,7 +23,7 @@ const MODES = [
 ] as const
 const PRIORITY = [5, 6, 4, 3]
 const dateFormat = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })
-const saveError = '저장하지 못했어요. 이 브라우저의 저장 권한과 남은 공간을 확인해 주세요.'
+const saveError = '저장하지 못했어요. 연결 및 저장 권한을 확인하고 다시 시도해 주세요.'
 
 function useCurrentMinute() {
   const [now, setNow] = useState(() => new Date())
@@ -70,10 +71,11 @@ function TimeEditor({ mode, time, onApply, onClose }: {
   </Sheet>
 }
 
-function PlanSheet({ plan, onClose, onRemove, justSaved }: {
+function PlanSheet({ plan, onClose, onRemove, justSaved, store }: {
+  store: SleepStore
   plan: PlanOption
   onClose: () => void
-  onRemove: () => boolean
+  onRemove: () => Promise<boolean>
   justSaved: boolean
 }) {
   const [error, setError] = useState(false)
@@ -93,11 +95,11 @@ function PlanSheet({ plan, onClose, onRemove, justSaved }: {
         </time>
       </li>)}
     </ol>
-    <p className="sheet-note">이 브라우저에 최근 계획 한 개만 저장돼요. <strong>기상 알람은 휴대폰 시계에서 따로 설정해 주세요.</strong></p>
-    {error && <p role="alert">계획을 삭제하지 못했어요. 브라우저 설정을 확인해 주세요.</p>}
+    <p className="sheet-note">{store.synced ? '내 계정' : '이 브라우저'}에 최근 계획 한 개만 저장돼요. <strong>기상 알람은 휴대폰 시계에서 따로 설정해 주세요.</strong></p>
+    {error && <p role="alert">계획을 삭제하지 못했어요. 연결과 저장 권한을 확인해 주세요.</p>}
     {ready ? <a href="#log" className="gold-action">실제 수면 기록하기</a>
       : <button className="gold-action" onClick={onClose}>확인</button>}
-    {!justSaved && <button className="quiet-action" onClick={() => setError(!onRemove())}><Trash2 size={16} />계획 삭제</button>}
+    {!justSaved && <button className="quiet-action" disabled={store.pending} onClick={async () => setError(!await onRemove())}><Trash2 size={16} />계획 삭제</button>}
   </Sheet>
 }
 
@@ -124,13 +126,13 @@ function Choice({ option, now, reverse, active, onSelect }: {
   </button>
 }
 
-export default function SleepCycleCalculator() {
+export default function SleepCycleCalculator({ store }: { store: SleepStore }) {
   const now = useCurrentMinute()
   const [mode, setMode] = useState<CalcMode>('now')
   const [times, setTimes] = useState({ bed: '23:30', wake: '07:00' })
   const [latency, setLatency] = useState(15)
   const [cycles, setCycles] = useState(5)
-  const [saved, setSaved] = useState(loadPlan)
+  const saved = store.plan
   const [sheet, setSheet] = useState<'time' | 'info' | 'saved' | 'done' | null>(null)
   const [error, setError] = useState('')
   const reverse = mode === 'wake'
@@ -152,24 +154,24 @@ export default function SleepCycleCalculator() {
     setCycles(5)
     trackCustom('CalculateSleep')
   }
-  function save() {
+  async function save() {
     if (!current) return
     if (!planAvailable(current, new Date())) {
       setError('선택한 시각이 지났어요. 다시 계산한 시간을 확인해 주세요.')
       return
     }
-    if (!storePlan(current)) {
+    try {
+      await store.savePlan(current)
+    } catch {
       setError(saveError)
       return
     }
-    setSaved(current)
     setSheet('done')
     setError('')
     trackCustom('SavePlan')
   }
-  function remove() {
-    if (!storePlan(null)) return false
-    setSaved(null)
+  async function remove() {
+    try { await store.savePlan(null) } catch { return false }
     close()
     return true
   }
@@ -220,7 +222,7 @@ export default function SleepCycleCalculator() {
             <p className="plan-hint">{current.recommended
               ? <><Clock3 size={15} />{dayName(current.onset, now)} {formatClockTime(timeString(current.onset))}부터 {formatDuration(current.durationMinutes)} 잘 수 있어요.</>
               : '성인은 보통 하루 7시간 이상의 수면이 필요해요.'}</p>
-            <button type="button" className="gold-action" onClick={same ? () => setSheet('saved') : save}>
+            <button type="button" className="gold-action" disabled={store.pending} onClick={same ? () => setSheet('saved') : save}>
               {same ? <BookmarkCheck size={20} /> : <Bookmark size={20} />}
               {same ? '저장한 계획 보기' : saved ? '기존 계획 바꾸기' : '수면 계획 저장하기'}
             </button>
@@ -249,6 +251,6 @@ export default function SleepCycleCalculator() {
       <button className="gold-action" onClick={close}>확인</button>
     </Sheet>}
     {saved && (sheet === 'saved' || sheet === 'done') &&
-      <PlanSheet plan={saved} justSaved={sheet === 'done'} onClose={close} onRemove={remove} />}
+      <PlanSheet store={store} plan={saved} justSaved={sheet === 'done'} onClose={close} onRemove={remove} />}
   </>
 }

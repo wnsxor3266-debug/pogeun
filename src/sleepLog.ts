@@ -152,14 +152,14 @@ export function deleteSleepLog(date: string) {
   updateStoredLog(date)
 }
 
-export function addSleepLog(bedTime: string, wakeTime: string, quality: number, date = getTodayDate()): SleepLogEntry {
+export function buildSleepLog(bedTime: string, wakeTime: string, quality: number, date = getTodayDate()): SleepLogEntry {
   const durationMinutes = sleepDurationMinutes(bedTime, wakeTime)
   if (durationMinutes === null || !Number.isInteger(quality) || quality < 1 || quality > 5
     || !validDate(date) || date > getTodayDate()) {
     throw new RangeError('Invalid sleep log')
   }
   const score = calculateSleepScore(durationMinutes, quality)
-  const entry: SleepLogEntry = {
+  return {
     date,
     bedTime,
     wakeTime,
@@ -167,7 +167,10 @@ export function addSleepLog(bedTime: string, wakeTime: string, quality: number, 
     durationMinutes,
     score,
   }
+}
 
+export function addSleepLog(bedTime: string, wakeTime: string, quality: number, date = getTodayDate()): SleepLogEntry {
+  const entry = buildSleepLog(bedTime, wakeTime, quality, date)
   updateStoredLog(date, entry)
 
   return entry

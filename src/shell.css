@@ -213,3 +213,38 @@
   .site-width { width: calc(100% - 22px); }
   .site-nav a { font-size: 11px; }
 }
+
+.toolbar-actions, .account-link { display: flex; align-items: center; }
+.toolbar-actions { justify-self: end; gap: 16px; }
+.account-link { font-size: 15px; font-weight: 570; gap: 6px; text-decoration: none; min-height: 40px; }
+.account-link:hover, .account-link[aria-current] { color: var(--gold); }
+.site--account::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 470px;
+  opacity: .7;
+  background: linear-gradient(to bottom, transparent, var(--night)), url('/night-sky.webp') center top / cover;
+}
+@media (min-width: 761px) and (max-width: 1160px) {
+  .site-toolbar { grid-template-columns: auto 1fr auto; }
+  .site-nav { justify-content: center; gap: clamp(16px,2.5vw,32px); }
+  .toolbar-actions { gap: 12px; }
+}
+@media (max-width: 960px) {
+  .toolbar-actions { gap: 7px; }
+  .account-link { justify-content: center; width: 39px; border-radius: 50%; border: 1px solid #e8ebff40; }
+  .account-link span { display: none; }
+  .site--account::before { height: 230px; background-position: 77% top; }
+}
+@media (max-width: 760px) {
+  .account-link { width: auto; border: 0; font-size: 13px; gap: 4px; }
+  .account-link span { display: inline; }
+  .toolbar-actions { gap: 13px; }
+}
+@media (max-width: 370px) {
+  .account-link { width: 36px; }
+  .account-link span { display: none; }
+  .toolbar-actions { gap: 4px; }
+}

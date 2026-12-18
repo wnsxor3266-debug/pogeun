@@ -263,7 +263,7 @@ function SleepAgeTest() {
       </section>
       <footer className="age-test__footer">
         <button className="age-test__text" type="button" onClick={restart}>다시 테스트하기</button>
-        <p className="age-test__note">포근 앱 출시 알림 신청은 준비 중이에요. 지금은 이메일을 받지 않아요.</p>
+        <p className="age-test__note">포근 앱 출시 알림은 준비 중이에요. 회원가입과 출시 알림 신청은 별개예요.</p>
       </footer>
     </div>
   )

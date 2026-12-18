@@ -75,30 +75,7 @@
       }
     </script>
 
-    <!-- Meta Pixel -->
-    <script>
-      if (location.hostname === 'pogeun.cloud') {
-        !(function (f, b, e, v, n, t, s) {
-          if (f.fbq) return
-          n = f.fbq = function () {
-            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments)
-          }
-          if (!f._fbq) f._fbq = n
-          n.push = n
-          n.loaded = !0
-          n.version = '2.0'
-          n.queue = []
-          t = b.createElement(e)
-          t.async = !0
-          t.src = v
-          s = b.getElementsByTagName(e)[0]
-          s.parentNode.insertBefore(t, s)
-        })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js')
-        fbq('set', 'autoConfig', false, '948400091645708')
-        fbq('init', '948400091645708')
-        fbq('track', 'PageView')
-      }
-    </script>
+    <meta name="referrer" content="no-referrer" />
   </head>
   <body>
     <noscript>포근 수면 계산기를 이용하려면 자바스크립트를 켜 주세요.</noscript>
