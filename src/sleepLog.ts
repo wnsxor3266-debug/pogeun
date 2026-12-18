@@ -14,7 +14,16 @@ function toMinutes(time: string): number {
   return hours * 60 + minutes
 }
 
-function sleepDurationMinutes(bedTime: string, wakeTime: string): number {
+const CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d$/
+
+function validDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const day = new Date(value + 'T00:00:00Z')
+  return Number.isFinite(day.getTime()) && day.toISOString().slice(0, 10) === value
+}
+
+export function sleepDurationMinutes(bedTime: string, wakeTime: string): number | null {
+  if (!CLOCK.test(bedTime) || !CLOCK.test(wakeTime) || bedTime === wakeTime) return null
   const bed = toMinutes(bedTime)
   let wake = toMinutes(wakeTime)
   if (wake <= bed) wake += 24 * 60
@@ -41,14 +50,17 @@ export function calculateSleepScore(durationMinutes: number, quality: number): n
 }
 
 export function getTodayDate(): string {
-  const now = new Date()
+  return localDateKey(new Date())
+}
+
+export function localDateKey(now: Date): string {
   const y = now.getFullYear()
   const m = String(now.getMonth() + 1).padStart(2, '0')
   const d = String(now.getDate()).padStart(2, '0')
   return `${y}-${m}-${d}`
 }
 
-function addDays(dateStr: string, delta: number): string {
+export function addDays(dateStr: string, delta: number): string {
   const [y, m, d] = dateStr.split('-').map(Number)
   const date = new Date(y, m - 1, d)
   date.setDate(date.getDate() + delta)
@@ -100,31 +112,55 @@ export function formatClockTime(time: string): string {
   return `${period} ${hours12}:${String(minutes).padStart(2, '0')}`
 }
 
+function isSleepLog(value: unknown): value is SleepLogEntry {
+  if (!value || typeof value !== 'object') return false
+  const entry = value as SleepLogEntry
+  return validDate(entry.date) && CLOCK.test(entry.bedTime) && CLOCK.test(entry.wakeTime)
+    && Number.isInteger(entry.quality) && entry.quality >= 1 && entry.quality <= 5
+    && Number.isInteger(entry.durationMinutes) && entry.durationMinutes > 0 && entry.durationMinutes <= 1440
+    && Number.isInteger(entry.score) && entry.score >= 0 && entry.score <= 100
+}
+
+// Read again before each write so updates in another tab are preserved.
+function readStoredLogs(): unknown[] {
+  const raw = localStorage.getItem(STORAGE_KEY)
+  if (raw == null) return []
+  const parsed: unknown = JSON.parse(raw)
+  if (!Array.isArray(parsed)) throw new Error('Invalid sleep log storage')
+  return parsed
+}
+
 export function loadSleepLogs(): SleepLogEntry[] {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    if (!Array.isArray(parsed)) return []
-    return parsed
+    return readStoredLogs().filter(isSleepLog)
   } catch {
     return []
   }
 }
 
-function saveSleepLogs(entries: SleepLogEntry[]) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries))
-  } catch {
-    // 저장 공간이 없거나 접근이 막힌 환경(시크릿 모드 등)에서는 조용히 무시
-  }
+function updateStoredLog(date: string, entry?: SleepLogEntry) {
+  // Keep unrecognized rows intact. Storage errors must reach the UI.
+  const rows = readStoredLogs()
+  const logs = rows.filter(isSleepLog).filter((row) => row.date !== date)
+  if (entry) logs.push(entry)
+  logs.sort((a, b) => a.date.localeCompare(b.date))
+  const unknown = rows.filter((row) => !isSleepLog(row))
+  localStorage.setItem(STORAGE_KEY, JSON.stringify([...logs, ...unknown]))
 }
 
-export function addSleepLog(bedTime: string, wakeTime: string, quality: number): SleepLogEntry {
+export function deleteSleepLog(date: string) {
+  updateStoredLog(date)
+}
+
+export function addSleepLog(bedTime: string, wakeTime: string, quality: number, date = getTodayDate()): SleepLogEntry {
   const durationMinutes = sleepDurationMinutes(bedTime, wakeTime)
+  if (durationMinutes === null || !Number.isInteger(quality) || quality < 1 || quality > 5
+    || !validDate(date) || date > getTodayDate()) {
+    throw new RangeError('Invalid sleep log')
+  }
   const score = calculateSleepScore(durationMinutes, quality)
   const entry: SleepLogEntry = {
-    date: getTodayDate(),
+    date,
     bedTime,
     wakeTime,
     quality,
@@ -132,9 +168,7 @@ export function addSleepLog(bedTime: string, wakeTime: string, quality: number):
     score,
   }
 
-  const withoutToday = loadSleepLogs().filter((e) => e.date !== entry.date)
-  const updated = [...withoutToday, entry].sort((a, b) => a.date.localeCompare(b.date))
-  saveSleepLogs(updated)
+  updateStoredLog(date, entry)
 
   return entry
 }

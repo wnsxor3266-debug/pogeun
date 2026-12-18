@@ -8,7 +8,6 @@ type SleepAgeShareCardProps = {
 
 const KR_SANS =
   '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif'
-const SERIF = 'Georgia, "Times New Roman", serif'
 
 /** 화면 밖(off-screen)에 렌더링되어 html-to-image로 캡처되는 공유 전용 카드. 9:16 세로형. */
 const SleepAgeShareCard = forwardRef<HTMLDivElement, SleepAgeShareCardProps>(function SleepAgeShareCard(
@@ -19,9 +18,7 @@ const SleepAgeShareCard = forwardRef<HTMLDivElement, SleepAgeShareCardProps>(fun
     <div
       ref={ref}
       style={{
-        position: 'fixed',
-        top: 0,
-        left: -9999,
+        position: 'relative',
         width: 540,
         height: 960,
         boxSizing: 'border-box',
@@ -41,14 +38,14 @@ const SleepAgeShareCard = forwardRef<HTMLDivElement, SleepAgeShareCardProps>(fun
       <p
         style={{
           margin: 0,
-          fontFamily: SERIF,
-          fontSize: 30,
+          fontFamily: KR_SANS,
+          fontSize: 24,
           fontWeight: 500,
-          letterSpacing: 7,
+          letterSpacing: 1,
           color: 'rgba(242, 239, 233, 0.75)',
         }}
       >
-        SLEEP AGE
+        포근 수면 나이 테스트
       </p>
 
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
@@ -60,21 +57,22 @@ const SleepAgeShareCard = forwardRef<HTMLDivElement, SleepAgeShareCardProps>(fun
             color: 'rgba(242, 239, 233, 0.7)',
           }}
         >
-          나의 수면 나이는
+          나의 수면 나이
         </p>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
           <span
             style={{
-              fontFamily: SERIF,
-              fontSize: 216,
+              fontFamily: KR_SANS,
+              fontSize: 192,
+              fontWeight: 600,
               lineHeight: 0.9,
               letterSpacing: -6,
-              color: '#d9b56a',
+              color: '#edca83',
             }}
           >
             {age}
           </span>
-          <span style={{ fontFamily: SERIF, fontSize: 50, color: '#d9b56a' }}>세</span>
+          <span style={{ fontFamily: KR_SANS, fontSize: 50, color: '#edca83' }}>세</span>
         </div>
       </div>
 
@@ -82,7 +80,7 @@ const SleepAgeShareCard = forwardRef<HTMLDivElement, SleepAgeShareCardProps>(fun
         style={{
           margin: 0,
           maxWidth: 440,
-          fontSize: 34,
+          fontSize: 28,
           fontWeight: 600,
           letterSpacing: 0.2,
           color: '#f2efe9',
@@ -91,6 +89,7 @@ const SleepAgeShareCard = forwardRef<HTMLDivElement, SleepAgeShareCardProps>(fun
         {comparisonLabel}
       </p>
 
+      <p style={{ margin: 0, fontSize: 19, color: '#b7bfdf' }}>수면 습관을 돌아보는 참고용 테스트예요.</p>
       <div
         style={{
           position: 'absolute',
@@ -100,13 +99,13 @@ const SleepAgeShareCard = forwardRef<HTMLDivElement, SleepAgeShareCardProps>(fun
           gap: 8,
           fontSize: 18,
           letterSpacing: 0.4,
-          color: 'rgba(242, 239, 233, 0.55)',
+          color: '#b7bfdf',
         }}
       >
         <CloudLogo size={22} />
         <span>포근</span>
         <span style={{ opacity: 0.5 }}>·</span>
-        <span>pogeun.cloud</span>
+        <span>pogeun.cloud/#sleep-test</span>
       </div>
     </div>
   )

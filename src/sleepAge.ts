@@ -34,17 +34,18 @@ function sleepDurationMinutes(bedTime: string, wakeTime: string): number {
 export function formatDuration(minutes: number): string {
   const hours = Math.floor(minutes / 60)
   const mins = Math.round(minutes % 60)
+  if (hours === 0 && mins > 0) return mins + '분'
   return mins === 0 ? `${hours}시간` : `${hours}시간 ${mins}분`
 }
 
 function durationTip(durationMinutes: number): string {
-  if (durationMinutes < 6 * 60) {
+  if (durationMinutes < 7 * 60) {
     return '평소보다 조금 더 일찍 잠자리에 들어 수면 시간을 7시간 이상으로 늘려보는 것을 권장해요.'
   }
   if (durationMinutes > 9 * 60) {
-    return '권장 범위보다 수면 시간이 긴 편이에요. 기상 시간을 조금 앞당겨 7~9시간 사이로 맞춰보는 것을 권장해요.'
+    return '잠자리에 머무는 시간이 긴 편이에요. 기상 후 피로감과 낮 컨디션을 함께 기록해 보세요.'
   }
-  return '지금처럼 7~9시간대의 수면 시간을 꾸준히 유지하는 걸 권장해요.'
+  return '잠자리에 머무는 시간은 7~9시간이에요. 아침에 얼마나 개운한지도 함께 기록해 보세요.'
 }
 
 function latencyTip(fallAsleepMinutes: number): string {

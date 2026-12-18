@@ -11,7 +11,7 @@ export function loadReminderSettings(): ReminderSettings {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return DEFAULT_SETTINGS
     const parsed = JSON.parse(raw)
-    if (typeof parsed?.time !== 'string' || typeof parsed?.enabled !== 'boolean') return DEFAULT_SETTINGS
+    if (typeof parsed?.time !== 'string' || !/^([01]\d|2[0-3]):[0-5]\d$/.test(parsed.time) || typeof parsed?.enabled !== 'boolean') return DEFAULT_SETTINGS
     return parsed
   } catch {
     return DEFAULT_SETTINGS
@@ -21,8 +21,9 @@ export function loadReminderSettings(): ReminderSettings {
 export function saveReminderSettings(settings: ReminderSettings) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
+    return true
   } catch {
-    // 저장 공간이 없거나 접근이 막힌 환경(시크릿 모드 등)에서는 조용히 무시
+    return false
   }
 }
 

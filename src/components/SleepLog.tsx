@@ -1,147 +1,297 @@
-import { useMemo, useState } from 'react'
-import TimePicker from './TimePicker'
-import ChipGroup from './ChipGroup'
-import ContextProductRecommend from './ContextProductRecommend'
+import { useRef, useState, type FormEvent } from 'react'
+import { Moon, Sun } from 'lucide-react'
 import { formatDuration } from '../sleepAge'
-import { getPersonalizedRecommendation } from '../productRecommend'
 import {
+  addDays,
   addSleepLog,
   calculateStreak,
+  deleteSleepLog,
   formatClockTime,
   formatDateLabel,
   formatShortDate,
   getTodayDate,
+  localDateKey,
   loadSleepLogs,
+  sleepDurationMinutes,
   type SleepLogEntry,
 } from '../sleepLog'
+import { loadPlan, timeString } from '../sleepPlan'
+import TodayTip from './TodayTip'
+import './SleepLog.css'
 
-const QUALITY_OPTIONS = [
-  { label: '1 · 뒤척였어요', value: 1 },
-  { label: '2 · 자주 깼어요', value: 2 },
-  { label: '3 · 보통이었어요', value: 3 },
-  { label: '4 · 잘 잤어요', value: 4 },
-  { label: '5 · 푹 잤어요', value: 5 },
-]
+const FEELINGS = ['뒤척였어요', '자주 깼어요', '보통이었어요', '잘 잤어요', '푹 잤어요']
+const DEFAULTS = { bedTime: '23:30', wakeTime: '07:00', quality: 3 }
+const PAGE_SIZE = 7
 
-function SleepLog() {
-  const [logs, setLogs] = useState<SleepLogEntry[]>(() => loadSleepLogs())
-  const todayEntry = useMemo(() => logs.find((e) => e.date === getTodayDate()) ?? null, [logs])
+function Feeling({ value }: { value: number }) {
+  return (
+    <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+      <circle cx="16" cy="16" r="13" />
+      {value === 5 ? (
+        <path d="M9 13q2-4 4 0m6 0q2-4 4 0" />
+      ) : value === 1 ? (
+        <path d="m9 11 4 2-4 2m14-4-4 2 4 2" />
+      ) : (
+        <path d="M11 12v1.5m10-1.5v1.5" strokeWidth="2.4" />
+      )}
+      <path d={`M11 20Q16 ${20 + (value - 3) * 3.6} 21 20`} />
+    </svg>
+  )
+}
 
-  const [bedTime, setBedTime] = useState(todayEntry?.bedTime ?? '23:30')
-  const [wakeTime, setWakeTime] = useState(todayEntry?.wakeTime ?? '07:00')
-  const [quality, setQuality] = useState(todayEntry?.quality ?? 3)
-  const [savedEntry, setSavedEntry] = useState<SleepLogEntry | null>(todayEntry)
-
-  function handleSave() {
-    const entry = addSleepLog(bedTime, wakeTime, quality)
-    setLogs(loadSleepLogs())
-    setSavedEntry(entry)
-  }
-
-  const streak = useMemo(() => calculateStreak(logs), [logs])
-  const history = useMemo(() => [...logs].sort((a, b) => b.date.localeCompare(a.date)), [logs])
-  const chartEntries = useMemo(() => [...logs].sort((a, b) => a.date.localeCompare(b.date)).slice(-14), [logs])
-  const personalizedReco = useMemo(() => getPersonalizedRecommendation(logs), [logs])
+function ScoreChart({ logs, end }: { logs: SleepLogEntry[]; end: string }) {
+  const days = Array.from({ length: 7 }, (_, i) => addDays(end, i - 6))
+  const entries = logs.filter((entry) => entry.date >= days[0] && entry.date <= end)
+  const mean = (key: 'score' | 'durationMinutes') =>
+    Math.round(entries.reduce((total, entry) => total + entry[key], 0) / entries.length)
 
   return (
-    <div className="sleep-log fade-in">
-      <div className="sleep-log__hero">
-        <h1 className="sleep-log__title">오늘의 수면을 기록해보세요</h1>
-        <p className="sleep-log__subtitle">잠든 시간과 일어난 시간, 느낀 대로 남겨두면 돼요</p>
+    <section className="sl-panel sl-summary" aria-label="일주일 수면 요약">
+      <div className="sl-row">
+        <h2>주간 수면 점수</h2>
+        <span>{formatShortDate(days[0])} – {formatShortDate(end)}</span>
+      </div>
+      {entries.length > 0 ? (
+        <dl className="sl-means">
+          <div><dt>평균 점수</dt><dd>{mean('score')}<span>점</span></dd></div>
+          <div><dt>평균 수면</dt><dd>{formatDuration(mean('durationMinutes'))}</dd></div>
+        </dl>
+      ) : (
+        <div className="sl-empty">
+          <svg viewBox="0 0 100 60" fill="none" aria-hidden="true">
+            <path d="M52 4a20 20 0 1 0 18 26A20 20 0 0 1 52 4" fill="#efcc87" />
+            <path d="M25 51a9 9 0 0 1 1-18 15 15 0 0 1 28 3 8 8 0 1 1 2 15Z" stroke="#bdc4df" strokeWidth="1.8" fill="#373d5c" />
+            <path d="m74 6 1.7 5.3L81 13l-5.3 1.7L74 20l-1.7-5.3L67 13l5.3-1.7ZM21 13l1 3 3 1-3 1-1 3-1-3-3-1 3-1Z" fill="#efcc87" />
+            <circle cx="84" cy="29" r="1.7" fill="#bdc4df" />
+          </svg>
+          <p>이 기간에는 아직 기록이 없어요.</p>
+          <span>수면을 기록하면 날짜별 점수를 볼 수 있어요.</span>
+        </div>
+      )}
+      <ol className="sl-chart" aria-label="날짜별 수면 점수">
+        {days.map((date) => {
+          const entry = entries.find((log) => log.date === date)
+          return (
+            <li key={date} data-current={date === end}>
+              <div className="sl-bar-area">
+                {entry ? (
+                  <div className="sl-bar" style={{ height: entry.score + '%' }}>
+                    <span>{entry.score}</span>
+                  </div>
+                ) : <span aria-label="기록 없음">–</span>}
+              </div>
+              <time dateTime={date}>{formatShortDate(date)}</time>
+            </li>
+          )
+        })}
+      </ol>
+      <details className="sl-method">
+        <summary>점수는 어떻게 계산하나요?</summary>
+        <p>수면 시간 70점과 직접 고른 수면의 질 30점을 더해요. 7~9시간이면 시간 점수는 만점이에요. 기록이 있는 날만 평균에 포함하며, 점수는 생활 습관을 돌아보는 참고용이에요.</p>
+      </details>
+    </section>
+  )
+}
+
+function SleepLog({ onChange }: { onChange: () => void }) {
+  const today = getTodayDate()
+  const [plan] = useState(loadPlan)
+  const [logs, setLogs] = useState(loadSleepLogs)
+  const [date, setDate] = useState(today)
+  const existing = logs.find((entry) => entry.date === date)
+  const [draft, setDraft] = useState<typeof DEFAULTS>(existing ?? DEFAULTS)
+  const [saved, setSaved] = useState(false)
+  const [saveError, setSaveError] = useState(false)
+  const [deleting, setDeleting] = useState<string | null>(null)
+  const [deleteMessage, setDeleteMessage] = useState('')
+  const [limit, setLimit] = useState(PAGE_SIZE)
+  const form = useRef<HTMLFormElement>(null)
+
+  const { bedTime, wakeTime, quality } = draft
+  const duration = sleepDurationMinutes(bedTime, wakeTime)
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date) && date <= today
+  const history = [...logs].sort((a, b) => b.date.localeCompare(a.date))
+  const streak = calculateStreak(logs)
+  const reference = plan && localDateKey(plan.wake) === date && plan.wake <= new Date() ? plan : null
+  const difference = reference && duration ? duration - reference.durationMinutes : null
+
+  function changeDate(day: string) {
+    setDate(day)
+    setDraft(logs.find((entry) => entry.date === day) ?? DEFAULTS)
+    setSaved(false)
+    setSaveError(false)
+    setDeleting(null)
+  }
+
+  function edit(day: string) {
+    changeDate(day)
+    form.current?.focus({ preventScroll: true })
+    form.current?.scrollIntoView({ block: 'start' })
+  }
+
+  function save(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!validDate || duration === null) return
+    try {
+      addSleepLog(bedTime, wakeTime, quality, date)
+    } catch {
+      setSaveError(true)
+      return
+    }
+    setLogs(loadSleepLogs())
+    setSaved(true)
+    setSaveError(false)
+    setDeleteMessage('')
+    setDeleting(null)
+    onChange()
+  }
+
+  function remove(day: string) {
+    try {
+      deleteSleepLog(day)
+    } catch {
+      setDeleteMessage('삭제하지 못했어요. 브라우저의 저장 권한을 확인해 주세요.')
+      return
+    }
+    setLogs(loadSleepLogs())
+    if (day === date) {
+      setDraft(DEFAULTS)
+      setSaved(false)
+      setSaveError(false)
+    }
+    setDeleting(null)
+    setDeleteMessage(formatDateLabel(day) + ' 기록을 삭제했어요.')
+    onChange()
+  }
+
+  return (
+    <div className="sleep-log sl-page">
+      <header className="sl-heading">
+        <div>
+          <h1>수면 기록</h1>
+          <p>잠든 시간과 일어난 시간을 기록해 보세요.</p>
+        </div>
+        {streak > 0 && <strong className="sl-streak"><Moon size={17} aria-hidden />{streak}일 연속 기록</strong>}
+      </header>
+
+      <div className="sl-panels">
+        <form
+          className="sl-panel sl-form"
+          ref={form}
+          tabIndex={-1}
+          aria-label="수면 기록 입력"
+          onSubmit={save}
+          onChange={() => { setSaved(false); setSaveError(false) }}
+        >
+          <div className="sl-row">
+            <label htmlFor="log-date">일어난 날</label>
+            <div className="sl-date">
+              {date !== today && <button type="button" onClick={() => changeDate(today)}>오늘</button>}
+              <input
+                id="log-date" type="date" value={date} max={today} required
+                aria-invalid={!validDate} onChange={(e) => changeDate(e.target.value)}
+              />
+            </div>
+          </div>
+          {!validDate && <p className="sl-error" role="alert">오늘 또는 지난 날짜를 선택해 주세요.</p>}
+
+          {reference && <div className="sl-reference">
+            <div>
+              <strong>저장한 계획</strong>
+              <span>{formatClockTime(timeString(reference.onset))} – {formatClockTime(timeString(reference.wake))}</span>
+              {!existing && <button type="button" onClick={() => setDraft({
+                ...draft, bedTime: timeString(reference.onset), wakeTime: timeString(reference.wake),
+              })}>시간 불러오기</button>}
+            </div>
+            <p>예상 시간이에요. 실제로 잠들고 일어난 시간을 확인해 주세요.</p>
+          </div>}
+          <div className="sl-times">
+            <label>
+              <span><Moon size={18} aria-hidden />잠든 시간</span>
+              <input type="time" required value={bedTime} aria-invalid={duration === null}
+                onChange={(e) => setDraft({ ...draft, bedTime: e.target.value })} />
+            </label>
+            <label>
+              <span><Sun size={18} aria-hidden />일어난 시간</span>
+              <input type="time" required value={wakeTime} aria-invalid={duration === null}
+                onChange={(e) => setDraft({ ...draft, wakeTime: e.target.value })} />
+            </label>
+          </div>
+          {duration === null ? (
+            <p className="sl-error" role="alert">{bedTime && wakeTime ? '잠든 시간과 일어난 시간이 같아요. 다시 확인해 주세요.' : '두 시각을 모두 입력해 주세요.'}</p>
+          ) : (
+            <p className="sl-duration" aria-live="polite">
+              {bedTime > wakeTime ? '전날부터' : '당일에'} 총 <strong>{formatDuration(duration)}</strong> 잤어요
+            </p>
+          )}
+
+          {difference !== null && <p className="sl-difference">
+            {difference === 0 ? '계획한 수면 시간과 같아요.' :
+              '계획보다 ' + formatDuration(Math.abs(difference)) + (difference > 0 ? ' 더 길어요.' : ' 더 짧아요.')}
+          </p>}
+          <fieldset className="sl-feelings">
+            <legend>수면의 질</legend>
+            <span>{FEELINGS[quality - 1]}</span>
+            <div>
+              {FEELINGS.map((label, index) => (
+                <label key={label} title={label}>
+                  <input type="radio" name="sleep-quality" value={index + 1}
+                    aria-label={`${index + 1}점 · ${label}`} checked={quality === index + 1}
+                    onChange={() => setDraft({ ...draft, quality: index + 1 })} />
+                  <Feeling value={index + 1} />
+                  {index + 1}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <button className="sl-save" type="submit" disabled={!validDate || duration === null}>
+            {existing ? '기록 수정하기' : '기록 저장하기'}
+          </button>
+          {saveError && <p className="sl-error" role="alert">저장하지 못했어요. 브라우저의 저장 권한과 남은 공간을 확인해 주세요.</p>}
+          {saved && existing && <p className="sl-saved" role="status">{formatDateLabel(date)} 기록을 저장했어요. 수면 점수는 {existing.score}점이에요.</p>}
+          <p className="sl-private">기록은 이 기기의 현재 브라우저에만 저장돼요.</p>
+        </form>
+        <ScoreChart logs={logs} end={validDate ? date : today} />
       </div>
 
-      {streak > 0 && (
-        <div className="streak-badge">
-          <span className="streak-badge__count">{streak}</span>
-          <span className="streak-badge__text">일 연속 기록 중 🔥</span>
-        </div>
-      )}
+      {saved && <TodayTip placement="log" />}
 
-      {savedEntry && (
-        <div className="score-banner">
-          <p className="score-banner__label">
-            {savedEntry.date === getTodayDate() ? '오늘 기록한 수면 점수' : '수면 점수'}
-          </p>
-          <p className="score-banner__score">
-            {savedEntry.score}
-            <span className="score-banner__unit">점</span>
-          </p>
-          <p className="score-banner__meta">
-            {formatDateLabel(savedEntry.date)} · {formatDuration(savedEntry.durationMinutes)} 수면
-          </p>
-        </div>
-      )}
-
-      {personalizedReco && (
-        <ContextProductRecommend
-          hook={personalizedReco.hook}
-          productIds={personalizedReco.productIds}
-          location="log_recommend"
-        />
-      )}
-
-      <div className="log-form">
-        <div className="log-form__field">
-          <p className="log-form__label">잠든 시간</p>
-          <TimePicker value={bedTime} onChange={setBedTime} />
-        </div>
-
-        <div className="log-form__field">
-          <p className="log-form__label">일어난 시간</p>
-          <TimePicker value={wakeTime} onChange={setWakeTime} />
-        </div>
-
-        <div className="log-form__field">
-          <p className="log-form__label">수면의 질</p>
-          <ChipGroup options={QUALITY_OPTIONS} value={quality} onChange={setQuality} vertical />
-        </div>
-
-        <button type="button" className="btn btn--primary" onClick={handleSave}>
-          {todayEntry ? '오늘 기록 수정하기' : '기록하기'}
-        </button>
-      </div>
-
-      {chartEntries.length > 0 && (
-        <div className="log-chart">
-          <p className="log-chart__heading">최근 수면 점수</p>
-          <div className="log-chart__bars">
-            {chartEntries.map((entry) => (
-              <div className="log-chart__bar-col" key={entry.date}>
-                <div className="log-chart__bar" style={{ height: `${Math.max(entry.score, 4)}%` }} />
-              </div>
-            ))}
-          </div>
-          <p className="log-chart__range">
-            {formatShortDate(chartEntries[0].date)} ~ {formatShortDate(chartEntries[chartEntries.length - 1].date)}
-          </p>
-        </div>
-      )}
-
-      {history.length > 0 && (
-        <div className="log-history">
-          <p className="log-history__heading">지난 기록</p>
-          <div className="log-history__list">
-            {history.map((entry) => (
-              <div className="log-history__item" key={entry.date}>
-                <div className="log-history__item-main">
-                  <p className="log-history__date">{formatDateLabel(entry.date)}</p>
-                  <p className="log-history__detail">
-                    {formatClockTime(entry.bedTime)} 취침 · {formatClockTime(entry.wakeTime)} 기상 ·{' '}
-                    {formatDuration(entry.durationMinutes)}
-                  </p>
-                  <p className="log-history__quality">
-                    {'★'.repeat(entry.quality)}
-                    {'☆'.repeat(5 - entry.quality)}
-                  </p>
-                </div>
-                <p className="log-history__score">
-                  {entry.score}
-                  <span>점</span>
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
+      {(history.length > 0 || deleteMessage) && (
+        <section className="sl-history" aria-label="저장한 수면 기록">
+          <h2>지난 기록 <span>{history.length}</span></h2>
+          {deleteMessage && <p role="status">{deleteMessage}</p>}
+          <ul>
+            {history.slice(0, limit).map((entry) => {
+              const day = entry.date
+              const dateLabel = (day.slice(0, 4) === today.slice(0, 4) ? '' : day.slice(0, 4) + '년 ') + formatDateLabel(day)
+              return (
+                <li key={day}>
+                  <time dateTime={day}>{dateLabel}</time>
+                  <span className="sl-period">{formatClockTime(entry.bedTime)} – {formatClockTime(entry.wakeTime)}</span>
+                  <strong>{formatDuration(entry.durationMinutes)}</strong>
+                  <span className="sl-quality">{FEELINGS[entry.quality - 1]}</span>
+                  <b>{entry.score}점</b>
+                  <div className="sl-actions">
+                    {deleting === day ? (
+                      <>
+                        <span>삭제할까요?</span>
+                        <button onClick={() => setDeleting(null)}>취소</button>
+                        <button className="sl-danger" onClick={() => remove(day)}>삭제 확인</button>
+                      </>
+                    ) : (
+                      <>
+                        <button aria-label={dateLabel + ' 기록 수정'} onClick={() => edit(day)}>수정</button>
+                        <button aria-label={dateLabel + ' 기록 삭제'} onClick={() => { setDeleting(day); setDeleteMessage('') }}>삭제</button>
+                      </>
+                    )}
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+          {limit < history.length && <button className="sl-more" onClick={() => setLimit(limit + PAGE_SIZE)}>기록 더 보기</button>}
+        </section>
       )}
     </div>
   )

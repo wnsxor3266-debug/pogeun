@@ -4,10 +4,10 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 
-    <title>포근 - 렘수면 계산기 | 몇 시에 자야 개운할까</title>
+    <title>포근 - 렘수면 계산기 | 오늘 밤의 수면 계획</title>
     <meta
       name="description"
-      content="90분 수면 주기를 기반으로 지금 자면 몇 시에 일어나야 개운한지, 몇 시에 자야 하는지 알려주는 무료 렘수면 계산기예요. 취침·기상 시간을 입력하면 나에게 맞는 최적의 수면 시간과 적정 수면 시간을 바로 확인할 수 있어요."
+      content="잠드는 데 걸리는 시간과 평균 90분의 수면 주기를 가정해 취침·기상 시각을 계산하고, 수면 계획과 기록을 이 기기에 저장하세요."
     />
     <meta
       name="keywords"
@@ -24,10 +24,10 @@
     <meta property="og:site_name" content="포근" />
     <meta property="og:locale" content="ko_KR" />
     <meta property="og:url" content="https://pogeun.cloud/" />
-    <meta property="og:title" content="포근 - 렘수면 계산기 | 몇 시에 자야 개운할까" />
+    <meta property="og:title" content="포근 - 렘수면 계산기 | 오늘 밤의 수면 계획" />
     <meta
       property="og:description"
-      content="90분 수면 주기를 기반으로 지금 자면 몇 시에 일어나야 개운한지 알려주는 무료 렘수면 계산기예요. 취침·기상 시간을 입력하면 최적의 수면 시간을 바로 확인할 수 있어요."
+      content="잠드는 데 걸리는 시간과 평균 90분의 수면 주기를 가정해 취침·기상 시각을 계산하고, 수면 계획과 기록을 이 기기에 저장하세요."
     />
     <meta property="og:image" content="https://pogeun.cloud/og-image.png" />
     <meta property="og:image:width" content="1200" />
@@ -36,14 +36,15 @@
 
     <!-- 트위터 카드 -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="포근 - 렘수면 계산기 | 몇 시에 자야 개운할까" />
+    <meta name="twitter:title" content="포근 - 렘수면 계산기 | 오늘 밤의 수면 계획" />
     <meta
       name="twitter:description"
-      content="90분 수면 주기를 기반으로 지금 자면 몇 시에 일어나야 개운한지 알려주는 무료 렘수면 계산기예요."
+      content="잠드는 데 걸리는 시간과 평균 90분의 수면 주기를 가정해 취침·기상 시각을 계산하고, 수면 계획과 기록을 이 기기에 저장하세요."
     />
     <meta name="twitter:image" content="https://pogeun.cloud/og-image.png" />
 
     <!-- 아이콘 / PWA -->
+    <link rel="preload" href="/night-sky.webp" as="image" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icon-192.png" />
     <link rel="manifest" href="/manifest.json" />
@@ -61,7 +62,7 @@
         "name": "포근",
         "alternateName": "포근 - 렘수면 계산기",
         "url": "https://pogeun.cloud/",
-        "description": "90분 수면 주기를 기반으로 지금 자면 몇 시에 일어나야 개운한지, 몇 시에 자야 하는지 알려주는 무료 렘수면 계산기.",
+        "description": "잠드는 데 걸리는 시간과 평균 90분의 수면 주기를 가정해 취침·기상 시각을 계산하고, 수면 계획과 기록을 이 기기에 저장하세요.",
         "applicationCategory": "LifestyleApplication",
         "operatingSystem": "Any (Web)",
         "inLanguage": "ko",
@@ -76,36 +77,31 @@
 
     <!-- Meta Pixel -->
     <script>
-      !(function (f, b, e, v, n, t, s) {
-        if (f.fbq) return
-        n = f.fbq = function () {
-          n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments)
-        }
-        if (!f._fbq) f._fbq = n
-        n.push = n
-        n.loaded = !0
-        n.version = '2.0'
-        n.queue = []
-        t = b.createElement(e)
-        t.async = !0
-        t.src = v
-        s = b.getElementsByTagName(e)[0]
-        s.parentNode.insertBefore(t, s)
-      })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js')
-      fbq('init', '948400091645708')
-      fbq('track', 'PageView')
+      if (location.hostname === 'pogeun.cloud') {
+        !(function (f, b, e, v, n, t, s) {
+          if (f.fbq) return
+          n = f.fbq = function () {
+            n.callMethod ? n.callMethod.apply(n, arguments) : n.queue.push(arguments)
+          }
+          if (!f._fbq) f._fbq = n
+          n.push = n
+          n.loaded = !0
+          n.version = '2.0'
+          n.queue = []
+          t = b.createElement(e)
+          t.async = !0
+          t.src = v
+          s = b.getElementsByTagName(e)[0]
+          s.parentNode.insertBefore(t, s)
+        })(window, document, 'script', 'https://connect.facebook.net/en_US/fbevents.js')
+        fbq('set', 'autoConfig', false, '948400091645708')
+        fbq('init', '948400091645708')
+        fbq('track', 'PageView')
+      }
     </script>
   </head>
   <body>
-    <noscript>
-      <img
-        height="1"
-        width="1"
-        style="display: none"
-        src="https://www.facebook.com/tr?id=948400091645708&ev=PageView&noscript=1"
-        alt=""
-      />
-    </noscript>
+    <noscript>포근 수면 계산기를 이용하려면 자바스크립트를 켜 주세요.</noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

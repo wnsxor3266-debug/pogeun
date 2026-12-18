@@ -1,0 +1,258 @@
+.store-screen,
+.context-promo {
+  --product-gap: 20px;
+  --product-columns: 4;
+  min-width: 0;
+  width: 100%;
+  text-align: left;
+}
+
+.store-screen { padding-top: 38px; }
+
+.store-toolbar,
+.store-filters,
+.store-toolbar a,
+.product-controls {
+  display: flex;
+  align-items: center;
+}
+
+.store-toolbar {
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.store-toolbar h1 {
+  font-size: clamp(26px, 3vw, 34px);
+  letter-spacing: -.045em;
+}
+
+.store-toolbar p {
+  margin-top: 8px;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.store-toolbar h2 {
+  font-size: clamp(20px, 2.1vw, 24px);
+  letter-spacing: -.04em;
+}
+
+.store-toolbar a {
+  gap: 3px;
+  min-height: 44px;
+  color: var(--gold);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.store-filters { gap: 7px; flex-wrap: wrap; }
+
+.store-filters button,
+.product-controls button {
+  min-height: 44px;
+  padding-inline: 19px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: #a2b2ff0c;
+  color: #d3d9ed;
+  font-size: 15px;
+  font-weight: 550;
+}
+
+.store-filters [aria-pressed='true'] {
+  border-color: #edca8380;
+  background: #edca831a;
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.disclosure {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin: 5px 0 19px;
+  font-size: 14px;
+  line-height: 1.55;
+  color: var(--soft);
+  text-wrap: pretty;
+}
+
+.store-screen .disclosure { margin-top: 24px; }
+
+.disclosure span {
+  flex: none;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #b7c6ff1a;
+  color: #dce0ee;
+}
+
+.store-grid, .product-rail {
+  display: grid;
+  gap: var(--product-gap);
+}
+
+.store-grid { grid-template-columns: repeat(var(--product-columns), minmax(0, 1fr)); }
+
+.product-rail {
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% + var(--product-gap)) / var(--product-columns) - var(--product-gap));
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: none;
+}
+
+.product-rail::-webkit-scrollbar { display: none; }
+
+.product-controls {
+  margin-top: 18px;
+  justify-content: center;
+  gap: 12px;
+  color: var(--soft);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.product-controls button {
+  width: 44px;
+  padding: 0;
+  display: grid;
+  place-items: center;
+}
+
+.product-controls button:disabled { opacity: .45; }
+
+.product-card {
+  position: relative;
+  scroll-snap-align: start;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #252b46;
+  border: 1px solid var(--line);
+  transition: border-color .2s;
+}
+
+.product-card__image {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.24;
+  background: radial-gradient(ellipse at center, #4a527e, #343c62);
+  color: #dedbff;
+}
+
+.product-card__image:is([data-product='mood-light'], [data-product='sleep-tea']) {
+  background: radial-gradient(ellipse at center, #765763, #483d58);
+  color: #ffdda2;
+}
+
+.product-card__image:is([data-product='white-noise'], [data-product='weighted-blanket']) {
+  background: radial-gradient(ellipse at center, #435f7a, #2b3d5c);
+  color: #c6e5ff;
+}
+
+.product-art {
+  width: 29%;
+  height: auto;
+  stroke-width: 1.25;
+  filter: drop-shadow(0 4px 10px #151a3066);
+}
+
+.product-card__image::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(circle at 68% 23%, currentColor 1.5px, transparent 2px),
+    radial-gradient(circle at 28% 65%, currentColor 1px, transparent 1.5px),
+    radial-gradient(circle at 20% 36%, currentColor .7px, transparent 1.2px),
+    radial-gradient(circle at 83% 63%, currentColor .7px, transparent 1.2px),
+    radial-gradient(circle at 63% 83%, currentColor .7px, transparent 1.2px);
+  opacity: .55;
+}
+
+.product-card__image img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #f3f1ec;
+  opacity: 0;
+  transition: transform .3s, opacity .18s;
+}
+
+.product-card__image img.is-loaded { opacity: 1; }
+
+.product-card__body {
+  padding: 17px 18px 6px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.product-card__name { font-size: 18px; line-height: 1.4; letter-spacing: -.035em; }
+
+.product-card__desc {
+  font-size: 14px;
+  color: var(--soft);
+  line-height: 1.55;
+  margin: 6px 0 8px;
+  flex: 1;
+}
+
+.product-card__cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: none;
+  color: var(--gold);
+}
+
+.product-card a::after { content: ''; position: absolute; inset: 0; }
+.product-card .is-pending { color: var(--soft); }
+.product-card:focus-within { outline: 2px solid var(--gold); outline-offset: -3px; }
+.product-card a:focus-visible { outline: none; }
+
+@media (hover: hover) {
+  .product-card:has(a:hover), .store-filters button:hover,
+  .product-controls button:enabled:hover { border-color: var(--gold); }
+  .product-card:has(a:hover) img { transform: scale(1.04); }
+  .store-toolbar a:hover { text-decoration: underline; }
+}
+
+@media (max-width: 960px) {
+  .store-screen, .context-promo { --product-columns: 3; --product-gap: 16px; }
+}
+
+@media (max-width: 760px) {
+  .store-screen, .context-promo { --product-columns: 2; --product-gap: 12px; }
+  .store-screen { padding-top: 26px; }
+  .store-screen .store-toolbar { gap: 18px; }
+  .store-toolbar p { font-size: 14px; }
+  .store-toolbar h2 { font-size: 18px; }
+  .store-toolbar a { font-size: 13px; }
+  .store-filters button { font-size: 14px; padding-inline: clamp(11px, 3.6vw, 18px); }
+  .disclosure { margin: 3px 0 15px; font-size: 13px; }
+  .store-screen .disclosure { margin-top: 16px; }
+  .product-card { border-radius: 16px; }
+  .product-card__image { aspect-ratio: 1.08; }
+  .product-card__body { padding: 13px 12px 4px; }
+  .product-card__name { font-size: 16px; }
+  .product-card__desc { font-size: 13px; margin-top: 5px; }
+  .product-card__cta { font-size: 13px; }
+}

@@ -9,7 +9,7 @@ function MoreScreen({ onOpenSleepTest, onOpenPrivacy }: MoreScreenProps) {
   return (
     <div className="more-screen fade-in">
       <button type="button" className="secondary-link secondary-link--feature" onClick={onOpenSleepTest}>
-        내 수면은 건강할까? 수면 나이 테스트 →
+        수면 나이 테스트 시작하기 <span aria-hidden="true">→</span>
       </button>
 
       <SleepScienceInfo />

@@ -1,41 +1,24 @@
-import { HomeIcon, LogIcon, MoreIcon, StoreIcon, TipIcon } from './icons'
+import { ChartNoAxesColumn, MoonStar, ShoppingBag, Sparkles } from 'lucide-react'
 
-export type TabId = 'home' | 'log' | 'tips' | 'store' | 'more'
+const TABS = [
+  { id: 'home', label: '수면 계산기', Icon: MoonStar },
+  { id: 'log', label: '수면 기록', Icon: ChartNoAxesColumn },
+  { id: 'sleep-test', label: '수면 나이 테스트', Icon: Sparkles },
+  { id: 'store', label: '스토어', Icon: ShoppingBag },
+] as const
 
-type TabBarProps = {
-  active: TabId
-  onChange: (tab: TabId) => void
-  logStreak: number
-}
+export type Page = typeof TABS[number]['id'] | 'guide' | 'privacy'
 
-const TABS: { id: TabId; label: string; Icon: typeof HomeIcon }[] = [
-  { id: 'home', label: '홈', Icon: HomeIcon },
-  { id: 'log', label: '수면기록', Icon: LogIcon },
-  { id: 'tips', label: '팁', Icon: TipIcon },
-  { id: 'store', label: '스토어', Icon: StoreIcon },
-  { id: 'more', label: '더보기', Icon: MoreIcon },
-]
-
-function TabBar({ active, onChange, logStreak }: TabBarProps) {
+export default function TabBar({ active, logStreak }: { active: Page; logStreak: number }) {
   return (
-    <nav className="tab-bar">
+    <nav className="site-nav" aria-label="주요 메뉴">
       {TABS.map(({ id, label, Icon }) => (
-        <button
-          key={id}
-          type="button"
-          className={`tab-bar__item ${active === id ? 'is-active' : ''}`}
-          onClick={() => onChange(id)}
-          aria-current={active === id ? 'page' : undefined}
-        >
-          <span className="tab-bar__icon-wrap">
-            <Icon className="tab-bar__icon" />
-            {id === 'log' && logStreak > 0 && <span className="tab-bar__badge">{logStreak}</span>}
-          </span>
-          <span className="tab-bar__label">{label}</span>
-        </button>
+        <a key={id} href={'#' + id} aria-current={active === id ? 'page' : undefined}>
+          <Icon size={21} aria-hidden />
+          {label}
+          {id === 'log' && logStreak > 0 && <span className="streak" aria-label={logStreak + '일 연속'}>{logStreak}</span>}
+        </a>
       ))}
     </nav>
   )
 }
-
-export default TabBar

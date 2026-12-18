@@ -1,111 +1,254 @@
-import { useMemo, useState } from 'react'
-import TimePicker from './TimePicker'
-import BedtimeReminder from './BedtimeReminder'
-import TodayTip from './TodayTip'
+import { useEffect, useMemo, useState } from 'react'
+import {
+  BedDouble, Bookmark, BookmarkCheck, CalendarDays, Check, ChevronDown,
+  CircleHelp, Clock3, MoonStar, Pencil, Sunrise, Trash2,
+} from 'lucide-react'
 import ContextProductRecommend from './ContextProductRecommend'
-import { getBedOptionsFromWakeTime, getWakeOptionsFromBedTime, getWakeOptionsFromNow } from '../remSleep'
+import { Dial, Horizon } from './PlanArtwork'
+import Sheet from './Sheet'
+import TodayTip from './TodayTip'
+import { calculateOptions, type CalcMode, type PlanOption } from '../remSleep'
+import { dayName, loadPlan, planAvailable, storePlan, timeString } from '../sleepPlan'
+import { formatClockTime, getTodayDate, localDateKey } from '../sleepLog'
+import { formatDuration } from '../sleepAge'
 import { PRODUCTS } from '../products'
 import { trackCustom } from '../metaPixel'
+import './SleepCycleCalculator.css'
 
-type Mode = 'now' | 'wake' | 'bed'
+const MODES = [
+  { id: 'now', label: '지금 잘래요' },
+  { id: 'bed', label: '취침 시간' },
+  { id: 'wake', label: '기상 시간' },
+] as const
+const PRIORITY = [5, 6, 4, 3]
+const dateFormat = new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' })
+const saveError = '저장하지 못했어요. 이 브라우저의 저장 권한과 남은 공간을 확인해 주세요.'
 
-function SleepCycleCalculator() {
-  const [mode, setMode] = useState<Mode>('now')
-  const [wakeTimeInput, setWakeTimeInput] = useState('07:00')
-  const [bedTimeInput, setBedTimeInput] = useState('23:30')
-
-  function selectMode(next: Mode) {
-    setMode(next)
-    trackCustom('CalculateSleep')
-  }
-
-  const options = useMemo(() => {
-    if (mode === 'wake') return getBedOptionsFromWakeTime(wakeTimeInput)
-    if (mode === 'bed') return getWakeOptionsFromBedTime(bedTimeInput)
-    return getWakeOptionsFromNow()
-  }, [mode, wakeTimeInput, bedTimeInput])
-
-  const resultHeading = mode === 'wake' ? '이 시간에 잠자리에 들어보세요' : '이 시간에 일어나 보세요'
-
-  return (
-    <div className="calculator fade-in">
-      <div className="calculator__hero">
-        <h1 className="calculator__title">
-          몇 시에 일어나야
-          <br />
-          가장 개운할까요?
-        </h1>
-        <p className="calculator__subtitle">90분 수면 주기로 찾는 최적의 시간</p>
-      </div>
-
-      <TodayTip />
-
-      <div className="mode-select">
-        <div className="mode-tabs">
-          <button
-            type="button"
-            className={`mode-tab ${mode === 'now' ? 'is-active' : ''}`}
-            onClick={() => selectMode('now')}
-          >
-            지금 잘래요
-          </button>
-          <button
-            type="button"
-            className={`mode-tab ${mode === 'wake' ? 'is-active' : ''}`}
-            onClick={() => selectMode('wake')}
-          >
-            기상시간 정하기
-          </button>
-          <button
-            type="button"
-            className={`mode-tab ${mode === 'bed' ? 'is-active' : ''}`}
-            onClick={() => selectMode('bed')}
-          >
-            취침시간 정하기
-          </button>
-        </div>
-
-        {mode === 'wake' && (
-          <div className="mode-input">
-            <p className="mode-input__label">일어나고 싶은 시간</p>
-            <TimePicker value={wakeTimeInput} onChange={setWakeTimeInput} />
-          </div>
-        )}
-
-        {mode === 'bed' && (
-          <div className="mode-input">
-            <p className="mode-input__label">잠자리에 들 시간</p>
-            <TimePicker value={bedTimeInput} onChange={setBedTimeInput} />
-          </div>
-        )}
-      </div>
-
-      <div className="result-block">
-        <p className="result-heading">{resultHeading}</p>
-        <div className="result-grid">
-          {options.map((option) => (
-            <div key={option.cycles} className={`result-card ${option.recommended ? 'is-recommended' : ''}`}>
-              <p className="result-card__time">{option.timeLabel}</p>
-              <p className="result-card__meta">{option.durationLabel}</p>
-              <p className="result-card__stars">
-                {'★'.repeat(option.stars)}
-                {'☆'.repeat(3 - option.stars)}
-              </p>
-            </div>
-          ))}
-        </div>
-
-        <ContextProductRecommend
-          hook="더 깊은 잠을 위해"
-          productIds={PRODUCTS.map((product) => product.id)}
-          location="home_carousel"
-          carousel
-        />
-      </div>
-
-      <BedtimeReminder />
-    </div>
-  )
+function useCurrentMinute() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    let timer: number
+    function sync() {
+      window.clearTimeout(timer)
+      const date = new Date()
+      setNow(date)
+      timer = window.setTimeout(sync, 60000 - date.getTime() % 60000)
+    }
+    sync()
+    document.addEventListener('visibilitychange', sync)
+    return () => {
+      window.clearTimeout(timer)
+      document.removeEventListener('visibilitychange', sync)
+    }
+  }, [])
+  return now
 }
 
-export default SleepCycleCalculator
+function TimeEditor({ mode, time, onApply, onClose }: {
+  mode: CalcMode
+  time: string
+  onApply: (time: string) => void
+  onClose: () => void
+}) {
+  const [draft, setDraft] = useState(time)
+  const valid = /^([01]\d|2[0-3]):[0-5]\d$/.test(draft)
+  const label = mode === 'wake' ? '기상 시간' : '취침 시간'
+  function adjust(delta: number) {
+    const [hours, minutes] = draft.split(':').map(Number)
+    setDraft(timeString(new Date(2000, 0, 1, hours, minutes + delta)))
+  }
+  return <Sheet title={label + ' 정하기'} onClose={onClose}>
+    <label className="time-field">{mode === 'wake' ? '일어날 시각' : '누울 시각'}
+      <input type="time" value={draft} onChange={e => setDraft(e.target.value)} />
+    </label>
+    <div className="time-steps">
+      {[-15, 15].map(step => <button key={step} className="quiet-action" disabled={!valid}
+        onClick={() => adjust(step)}>{step > 0 ? '+15분' : '−15분'}</button>)}
+    </div>
+    <p className="sheet-note">오늘 이미 지난 시각을 고르면 내일로 계산해요.</p>
+    <button className="gold-action" disabled={!valid} onClick={() => onApply(draft)}>적용하기</button>
+  </Sheet>
+}
+
+function PlanSheet({ plan, onClose, onRemove, justSaved }: {
+  plan: PlanOption
+  onClose: () => void
+  onRemove: () => boolean
+  justSaved: boolean
+}) {
+  const [error, setError] = useState(false)
+  const ready = plan.wake <= new Date() && localDateKey(plan.wake) === getTodayDate()
+  const times = [
+    { icon: BedDouble, label: '잠자리에 들기', date: plan.bedtime },
+    { icon: MoonStar, label: '잠들 시각 (예상)', date: plan.onset },
+    { icon: Sunrise, label: '일어나기', date: plan.wake },
+  ]
+  return <Sheet title={justSaved ? '수면 계획을 저장했어요' : '저장한 계획'} onClose={onClose}>
+    <p className="plan-overview">예상 수면 {formatDuration(plan.durationMinutes)} · {plan.cycles}주기</p>
+    <ol className="plan-timeline">
+      {times.map(({ icon: Icon, label, date }) => <li key={label}>
+        <span><Icon size={18} aria-hidden />{label}</span>
+        <time dateTime={date.toISOString()}>
+          <small>{date.getMonth() + 1}월 {date.getDate()}일</small> {formatClockTime(timeString(date))}
+        </time>
+      </li>)}
+    </ol>
+    <p className="sheet-note">이 브라우저에 최근 계획 한 개만 저장돼요. <strong>기상 알람은 휴대폰 시계에서 따로 설정해 주세요.</strong></p>
+    {error && <p role="alert">계획을 삭제하지 못했어요. 브라우저 설정을 확인해 주세요.</p>}
+    {ready ? <a href="#log" className="gold-action">실제 수면 기록하기</a>
+      : <button className="gold-action" onClick={onClose}>확인</button>}
+    {!justSaved && <button className="quiet-action" onClick={() => setError(!onRemove())}><Trash2 size={16} />계획 삭제</button>}
+  </Sheet>
+}
+
+function Choice({ option, now, reverse, active, onSelect }: {
+  option: PlanOption
+  now: Date
+  reverse: boolean
+  active: boolean
+  onSelect: () => void
+}) {
+  const date = reverse ? option.bedtime : option.wake
+  const [period, clock] = formatClockTime(timeString(date)).split(' ')
+  const enabled = planAvailable(option, now)
+  return <button type="button" className={'choice choice--' + option.cycles} onClick={onSelect}
+    aria-pressed={active} disabled={!enabled}>
+    <Horizon cycles={option.cycles} night={date.getHours() < 6 || date.getHours() >= 19} />
+    <span className="choice-check" aria-hidden>{active && <Check size={14} strokeWidth={3} />}</span>
+    <span className="choice-day">
+      {enabled ? dayName(date, now) : '지난 시각'}
+      {enabled && option.recommended && <span>추천</span>}
+    </span>
+    <span className="choice-time"><small>{period}</small> {clock}</span>
+    <span className="choice-detail">{formatDuration(option.durationMinutes)}<i aria-hidden />{option.cycles}주기</span>
+  </button>
+}
+
+export default function SleepCycleCalculator() {
+  const now = useCurrentMinute()
+  const [mode, setMode] = useState<CalcMode>('now')
+  const [times, setTimes] = useState({ bed: '23:30', wake: '07:00' })
+  const [latency, setLatency] = useState(15)
+  const [cycles, setCycles] = useState(5)
+  const [saved, setSaved] = useState(loadPlan)
+  const [sheet, setSheet] = useState<'time' | 'info' | 'saved' | 'done' | null>(null)
+  const [error, setError] = useState('')
+  const reverse = mode === 'wake'
+  const time = mode === 'now' ? timeString(now) : times[mode]
+  const [period, clock] = formatClockTime(time).split(' ')
+  const options = useMemo(() => calculateOptions(mode, time, latency, now)
+    .sort((a, b) => PRIORITY.indexOf(a.cycles) - PRIORITY.indexOf(b.cycles)), [mode, time, latency, now])
+  const available = options.filter(option => planAvailable(option, now))
+  const current = available.find(option => option.cycles === cycles) ?? available[0]
+  const anchor = reverse ? options[0].wake : options[0].bedtime
+  const timeLabel = mode === 'now' ? '현재 시각' : dayName(anchor, now) + (reverse ? ' 기상' : ' 취침')
+  const same = current && saved && current.bedtime.getTime() === saved.bedtime.getTime()
+    && current.wake.getTime() === saved.wake.getTime() && current.cycles === saved.cycles
+
+  function close() { setSheet(null) }
+  function selectMode(next: CalcMode) {
+    setMode(next)
+    setError('')
+    setCycles(5)
+    trackCustom('CalculateSleep')
+  }
+  function save() {
+    if (!current) return
+    if (!planAvailable(current, new Date())) {
+      setError('선택한 시각이 지났어요. 다시 계산한 시간을 확인해 주세요.')
+      return
+    }
+    if (!storePlan(current)) {
+      setError(saveError)
+      return
+    }
+    setSaved(current)
+    setSheet('done')
+    setError('')
+    trackCustom('SavePlan')
+  }
+  function remove() {
+    if (!storePlan(null)) return false
+    setSaved(null)
+    close()
+    return true
+  }
+
+  return <>
+    <div className="night-intro">
+      <div className="night-date"><CalendarDays size={16} aria-hidden />{dateFormat.format(now)}</div>
+      <h1>오늘 밤의 수면 계획</h1>
+      <p>수면 주기에 맞춰 취침·기상 시간을 찾아보세요.</p>
+    </div>
+    <div className="planner">
+      <section className="setup" aria-label="시간 설정">
+        <div className="planner-head">
+          <h2 id="setup-title"><MoonStar />시간 설정</h2>
+          {saved && <button className="plan-link" onClick={() => setSheet('saved')}><BookmarkCheck size={17} />저장한 계획</button>}
+        </div>
+        <div className="mode-switch" role="group" aria-label="계산 기준 선택">
+          {MODES.map(({id, label}) => <button type="button" key={id} aria-pressed={mode === id}
+            onClick={() => selectMode(id)}>{label}</button>)}
+        </div>
+        <button type="button" className="dial" onClick={() => setSheet('time')} aria-haspopup="dialog"
+          aria-label={timeLabel + ' ' + period + ' ' + clock + ', ' + (reverse ? '기상' : '취침') + ' 시간 변경'}>
+          <Dial duration={current?.durationMinutes ?? 0} />
+          <span className="dial-label">{timeLabel}</span>
+          <span className="dial-time"><small>{period}</small>{clock}</span>
+          <span className="dial-edit"><Pencil size={13} />시간 변경</span>
+        </button>
+        <label className="latency"><BedDouble size={21} aria-hidden />잠들기까지
+          <span className="latency-input">
+            <select value={latency} onChange={e => { setLatency(Number(e.target.value)); setError('') }} aria-label="잠드는 데 걸리는 시간">
+              {[0, 5, 10, 15, 20, 25, 30, 45, 60].map(n => <option key={n} value={n}>{n === 0 ? '바로' : n + '분'}</option>)}
+            </select>
+            <ChevronDown size={16} aria-hidden />
+          </span>
+        </label>
+      </section>
+      <section className="suggestions" aria-labelledby="suggestions-title">
+        <div className="planner-head">
+          <h2 id="suggestions-title">{reverse ? <BedDouble /> : <Sunrise />}{reverse ? '추천 취침 시간' : '추천 기상 시간'}</h2>
+          <button className="calc-info" onClick={() => setSheet('info')}>계산 기준<CircleHelp size={16} /></button>
+        </div>
+        <div className="choices" role="group" aria-label={reverse ? '취침 시간 선택' : '기상 시간 선택'}>
+          {options.map(option => <Choice key={option.cycles} option={option} now={now} reverse={reverse}
+            active={option === current} onSelect={() => { setCycles(option.cycles); setError('') }} />)}
+        </div>
+        <div className="plan-controls" aria-live="polite">
+          {current ? <>
+            <p className="plan-hint">{current.recommended
+              ? <><Clock3 size={15} />{dayName(current.onset, now)} {formatClockTime(timeString(current.onset))}부터 {formatDuration(current.durationMinutes)} 잘 수 있어요.</>
+              : '성인은 보통 하루 7시간 이상의 수면이 필요해요.'}</p>
+            <button type="button" className="gold-action" onClick={same ? () => setSheet('saved') : save}>
+              {same ? <BookmarkCheck size={20} /> : <Bookmark size={20} />}
+              {same ? '저장한 계획 보기' : saved ? '기존 계획 바꾸기' : '수면 계획 저장하기'}
+            </button>
+          </> : <>
+            <p className="plan-hint">선택한 기상 시간에 맞는 취침 시각이 모두 지났어요.</p>
+            <button className="gold-action" onClick={() => selectMode('now')}>지금 기준으로 보기</button>
+          </>}
+          {error && <p role="alert">{error}</p>}
+        </div>
+      </section>
+    </div>
+    <TodayTip />
+    <ContextProductRecommend hook="편안한 밤을 위한 아이템" productIds={PRODUCTS.map(p => p.id)} location="home_carousel" carousel />
+    {sheet === 'time' && <TimeEditor time={time} mode={mode} onClose={close}
+      onApply={value => {
+        const next = reverse ? 'wake' : 'bed'
+        setTimes({ ...times, [next]: value })
+        selectMode(next)
+        close()
+      }} />}
+    {sheet === 'info' && <Sheet title="어떻게 계산하나요?" onClose={close}>
+      <p className="sheet-note">잠자리에 드는 시각에 잠들기까지 걸리는 시간을 더하고, 한 주기를 90분으로 가정해 3~6주기 뒤의 기상 시각을 계산해요. 기상 시간을 정하면 반대로 계산해요.</p>
+      <p className="sheet-note">시계의 색 띠는 12시간 중 선택한 수면 시간을 나타내요. 성인의 일반적인 수면 권장량을 고려해 7시간 30분과 9시간을 먼저 보여드려요.</p>
+      <p className="sheet-note">실제 수면 주기는 사람과 날짜에 따라 달라요. 포근은 수면 단계를 측정하거나 기상 알람을 울리지 않아요.</p>
+      <a href="#guide" className="guide-link">수면 가이드에서 더 알아보기 →</a>
+      <button className="gold-action" onClick={close}>확인</button>
+    </Sheet>}
+    {saved && (sheet === 'saved' || sheet === 'done') &&
+      <PlanSheet plan={saved} justSaved={sheet === 'done'} onClose={close} onRemove={remove} />}
+  </>
+}

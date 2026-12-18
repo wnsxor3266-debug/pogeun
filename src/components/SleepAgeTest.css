@@ -1,0 +1,359 @@
+.age-test {
+  --age-gold: #edca83;
+  --age-light: #f7f7fc;
+  --age-soft: #b7bfdf;
+  --age-line: rgb(183 191 223 / 20%);
+  width: min(100%, 640px);
+  min-width: 0;
+  margin: 0 auto;
+  padding-bottom: 16px;
+  color: var(--age-light);
+  font-size: 16px;
+  line-height: 1.6;
+  letter-spacing: -0.025em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.age-test :is(p, h1, h2, dl, dd) {
+  margin: 0;
+}
+
+.age-test__panel {
+  background: radial-gradient(ellipse at top right, #343e61, transparent 56%), #272d48;
+  padding: clamp(20px, 5vw, 42px);
+  border: 1px solid var(--age-line);
+  border-radius: 26px;
+  box-shadow: inset 0 1px 0 #ffffff08, 0 18px 45px -30px #090d1d;
+}
+
+.age-test__step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--age-soft);
+  font-size: 14px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.age-test__step strong,
+.age-test__step > span:first-child {
+  color: var(--age-gold);
+}
+
+.age-test__progress {
+  display: flex;
+  gap: 6px;
+  margin-top: 11px;
+}
+
+.age-test__progress span {
+  flex: 1;
+  height: 4px;
+  background: var(--age-line);
+  border-radius: 4px;
+}
+
+.age-test__progress [data-filled='true'] {
+  background: var(--age-gold);
+}
+
+.age-test .age-test__title {
+  font-size: clamp(22px, 4.8vw, 29px);
+  line-height: 1.45;
+  font-weight: 700;
+  letter-spacing: -0.045em;
+  margin: clamp(28px, 6vw, 46px) 0 8px;
+  text-wrap: balance;
+  scroll-margin-top: 120px;
+}
+
+.age-test .age-test__title:focus {
+  outline: none;
+}
+
+.age-test .age-test__help {
+  color: var(--age-soft);
+  font-size: clamp(14px, 2.5vw, 16px);
+}
+
+.age-test__choices,
+.age-test__time {
+  margin: clamp(24px, 5vw, 36px) 0;
+  display: grid;
+  gap: 10px;
+}
+
+.age-test__choices {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.age-test__choices label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 54px;
+  padding: 12px 14px;
+  background: rgb(20 26 47 / 45%);
+  border: 1px solid rgb(185 195 227 / 26%);
+  border-radius: 14px;
+  cursor: pointer;
+}
+
+.age-test__choices label:last-child {
+  grid-column: 1 / -1;
+}
+
+.age-test__choices[data-question='fatigue'] {
+  grid-template-columns: 1fr;
+}
+
+.age-test__choices label:has(:checked) {
+  color: var(--age-gold);
+  border-color: var(--age-gold);
+  background: rgb(237 202 131 / 8%);
+  font-weight: 700;
+}
+
+.age-test__choices input {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  accent-color: var(--age-gold);
+  color-scheme: dark;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.age-test__time input {
+  width: 100%;
+  min-width: 0;
+  min-height: 108px;
+  box-sizing: border-box;
+  padding: 12px;
+  font: inherit;
+  color-scheme: dark;
+  color: var(--age-gold);
+  font-size: clamp(22px, 6vw, 36px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  background: #1c2033;
+  border: 1px solid var(--age-line);
+  border-radius: 16px;
+}
+
+.age-test__time [role='alert'] {
+  color: #ffc6be;
+  font-size: 14px;
+}
+
+.age-test__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.age-test button {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+  background: transparent;
+  border: 1px solid rgb(183 191 223 / 38%);
+  border-radius: 14px;
+  min-height: 52px;
+  padding: 10px 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.age-test__actions button {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.age-test button.age-test__primary {
+  flex-grow: 2;
+  background: var(--age-gold);
+  border-color: var(--age-gold);
+  color: #1c2033;
+}
+
+.age-test button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.age-test button.age-test__text {
+  min-height: 46px;
+  border: none;
+  color: var(--age-soft);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+.age-test :is(button, input):focus-visible {
+  outline: 3px solid #e3eaff;
+  outline-offset: 4px;
+}
+
+@media (hover: hover) {
+  .age-test__choices label:hover,
+  .age-test button:not(:disabled):hover {
+    border-color: var(--age-gold);
+    filter: brightness(1.1);
+  }
+}
+
+.age-test .age-test__note {
+  margin: 18px auto 0;
+  text-align: center;
+  color: var(--age-soft);
+  font-size: 14px;
+}
+
+.age-test__capture {
+  position: fixed;
+  top: 0;
+  left: -9999px;
+  pointer-events: none;
+}
+
+.age-test__result {
+  text-align: center;
+  background:
+    radial-gradient(1.5px 1.5px at 13% 18%, #edca83, transparent),
+    radial-gradient(2px 2px at 82% 24%, #ededff, transparent),
+    radial-gradient(1.5px 1.5px at 74% 8%, #edca83, transparent),
+    radial-gradient(2px 2px at 22% 12%, #ededff, transparent),
+    radial-gradient(ellipse at 50% 12%, #45425a, transparent 53%), #272d48;
+}
+
+.age-test__result .age-test__title {
+  margin: 0;
+  font-weight: 500;
+  font-size: 17px;
+  color: var(--age-soft);
+}
+
+.age-test__number {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  color: var(--age-gold);
+  font-size: 29px;
+  gap: 8px;
+  margin: 14px 0;
+}
+
+.age-test__number strong {
+  font-size: clamp(80px, 20vw, 106px);
+  line-height: 1.1;
+  letter-spacing: -0.055em;
+  font-weight: 600;
+}
+
+.age-test .age-test__difference {
+  margin: 0 0 8px;
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.age-test__result .age-test__help {
+  margin: 0 auto;
+  max-width: 410px;
+  font-size: 14px;
+}
+
+.age-test .age-test__summary {
+  margin: 24px 0;
+  border-block: 1px solid var(--age-line);
+  padding: 16px 0;
+  display: grid;
+  gap: 10px;
+}
+
+.age-test__summary div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px;
+  align-items: baseline;
+}
+
+.age-test__summary dt {
+  color: var(--age-soft);
+  font-size: 14px;
+}
+
+.age-test__summary dd {
+  font-weight: 600;
+}
+
+.age-test__result .age-test__actions button {
+  flex: 1 1 94px;
+}
+
+.age-test__status:not(:empty) {
+  color: var(--age-gold);
+  font-size: 14px;
+  margin-top: 10px;
+}
+
+.age-test__coaching {
+  margin: 32px 4px 12px;
+}
+
+.age-test__coaching h2 {
+  font-size: 20px;
+  letter-spacing: -0.04em;
+}
+
+.age-test__coaching ul {
+  padding-left: 1.25em;
+  margin: 12px 0 0;
+}
+
+.age-test__coaching li {
+  padding-left: 3px;
+  margin-top: 10px;
+  line-height: 1.75;
+  color: #dce2f6;
+}
+
+.age-test__coaching li::marker {
+  color: var(--age-gold);
+}
+
+.age-test__footer {
+  margin-top: 24px;
+  padding-top: 12px;
+  border-top: 1px solid var(--age-line);
+  text-align: center;
+}
+
+.age-test__footer .age-test__note {
+  margin-top: 6px;
+}
+
+@media (max-width: 370px) {
+  .age-test__panel {
+    padding: 18px 14px;
+  }
+
+  .age-test__choices label {
+    gap: 7px;
+    padding-inline: 9px;
+  }
+
+  .age-test button {
+    padding-inline: 8px;
+    font-size: 15px;
+  }
+}

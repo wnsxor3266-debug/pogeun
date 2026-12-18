@@ -1,0 +1,243 @@
+.night-intro { display: grid; gap: 10px; align-content: center; min-height: clamp(168px,13.55vw,205px); padding-bottom: 3px; }
+.night-date { display: flex; gap: 8px; align-items: center; font-size: 15px; color: #f0d49d; font-weight: 550; }
+.night-intro h1 { font-size: clamp(36px,3.2vw,47px); line-height: 1.22; font-weight: 690; letter-spacing: -.045em; }
+.night-intro p { color: #d2d9f2; font-size: 18px; letter-spacing: -.025em; line-height: 1.5; }
+.planner {
+  display: grid;
+  grid-template-columns: 41% 59%;
+  border-radius: 28px;
+  border: 1px solid #bec7f039;
+  box-shadow: inset 0 1px 0 #fff1, 0 18px 45px -25px #080b24bd;
+  background: linear-gradient(125deg, #242a46f7, #1d233cfa 60%);
+}
+.planner section { min-width: 0; display: flex; flex-direction: column; }
+.setup { padding: 0 clamp(26px, 3vw, 44px); margin-block: 26px; border-right: 1px solid var(--line); }
+.suggestions { padding: 26px clamp(26px, 2.8vw, 40px); }
+.planner-head { display: flex; gap: 6px; justify-content: space-between; align-items: center; min-height: 30px; margin-bottom: 18px; }
+.planner-head h2 { display: flex; gap: 10px; align-items: center; font-weight: 660; font-size: 22px; letter-spacing: -.035em; }
+.planner-head h2 svg { width: 23px; height: 23px; color: var(--gold); stroke-width: 1.85px; }
+.calc-info, .plan-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 14px;
+  color: var(--soft);
+  min-height: 42px;
+  margin: -6px 0;
+}
+.plan-link, .guide-link { color: var(--gold); }
+.mode-switch { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); padding: 4px; gap: 1px; background: #141b32; border-radius: 14px; }
+.mode-switch button { min-height: 40px; font-size: 15px; border-radius: 11px; font-weight: 500; color: var(--soft); }
+.mode-switch button[aria-pressed=true] {
+  color: #fff;
+  background: #404a70;
+  box-shadow: inset 0 0 0 1px #b9c6f12b, 0 2px 6px #05081c44;
+  font-weight: 650;
+}
+.dial {
+  position: relative;
+  width: 222px;
+  aspect-ratio: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  border-radius: 50%;
+  margin: auto;
+  background: radial-gradient(closest-side, #31375370, transparent);
+}
+.dial-face { position: absolute; inset: 0; width: 100%; pointer-events: none; }
+.dial-knob { filter: drop-shadow(0 0 6px #ffc574da); }
+.dial-label { font-size: 14px; font-weight: 520; color: var(--soft); }
+.dial-time, .choice-time { letter-spacing: -.04em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.dial-time { font-size: 44px; line-height: 1.05; font-weight: 620; }
+.dial-time small { font-size: 18px; margin-right: 5px; font-weight: 520; letter-spacing: -.02em; }
+.dial-edit { display: flex; gap: 5px; align-items: center; margin-top: 3px; font-size: 14px; font-weight: 550; color: var(--gold); }
+.latency { display: flex; align-items: center; gap: 9px; font-size: 16px; color: #e4e7f5; }
+.latency > svg { stroke-width: 1.7; color: var(--soft); }
+.latency-input { position: relative; margin-left: auto; }
+.latency-input select {
+  appearance: none;
+  font-size: 15px;
+  font-weight: 600;
+  border: 1px solid #b3c1ed30;
+  background: #303753;
+  border-radius: 11px;
+  padding: 0 36px 0 16px;
+  min-height: 40px;
+}
+.latency-input svg { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); pointer-events: none; }
+.choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.choice {
+  --sky: #e19a85;
+  --sun: #ffe0ab;
+  --hills: #aa787a;
+  --ridge: #6e566b;
+  --edge: #4f435d;
+  isolation: isolate;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 120px;
+  padding: 12px 18px;
+  gap: 3px;
+  border: 1px solid #b6c4ee30;
+  border-radius: 17px;
+  overflow: hidden;
+  background: radial-gradient(ellipse 67% 95% at 95% 97%, color-mix(in srgb,var(--sky) 43%, transparent), transparent 95%), #2a314d;
+  transition: border-color .16s, box-shadow .16s;
+}
+.choice--6 { --sky: #f4c881; --hills: #bd966d; --ridge: #76626b; --edge: #52485d; }
+.choice--4 { --sky: #b099ea; --sun: #ecdaff; --hills: #706098; --ridge: #4e487b; --edge: #363960; }
+.choice--3 { --sky: #669de9; --sun: #d5e8ff; --hills: #516397; --ridge: #3d507e; --edge: #293457; }
+.choice[aria-pressed=true] {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 .5px var(--gold);
+  background-color: #383547;
+}
+.choice:disabled { opacity: .53; }
+.horizon {
+  position: absolute;
+  z-index: -1;
+  width: 58%;
+  max-width: 164px;
+  right: -1px;
+  bottom: -1px;
+  color: var(--hills);
+  mask-image: linear-gradient(to left, #000 27%, #0009 61%, transparent 99%);
+}
+.horizon-light { fill: var(--sun); filter: drop-shadow(0 0 9px var(--sky)); }
+.choice-day { color: #d2d9eb; font-size: 14px; line-height: 21px; display: flex; align-items: center; gap: 7px; }
+.choice-day span {
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.6;
+  color: #f4d292;
+  background: #edca831b;
+  padding: 0 7px;
+  border-radius: 6px;
+}
+.choice-check {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  right: 14px;
+  top: 14px;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid #97a3c165;
+}
+.choice[aria-pressed=true] .choice-check { background: var(--gold); border-color: var(--gold); color: #312b29; }
+.choice-time { font-size: 32px; line-height: 1.2; font-weight: 640; }
+.choice-time small { font-size: 17px; font-weight: 530; letter-spacing: -.02em; }
+.choice[aria-pressed=true] .choice-time { color: #ffdc99; }
+.choice-detail { display: flex; align-items: center; gap: 7px; margin-top: 2px; color: #d1d7e9; font-size: 14px; }
+.choice-detail i { width: 3px; height: 3px; border-radius: 50%; background: #9199b4; }
+.plan-controls { margin-top: auto; }
+.plan-hint { display: flex; align-items: center; gap: 7px; justify-content: center; text-align: center; font-size: 14px; line-height: 1.5; margin: 14px 0; color: #c0c9e0; }
+.plan-controls [role=alert] { margin-top: 10px; }
+.plan-overview { color: var(--gold); font-weight: 600; }
+.plan-timeline { list-style: none; margin: 0; padding: 0; }
+.plan-timeline li, .plan-timeline li > span { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.plan-timeline li { border-bottom: 1px solid var(--line); padding: 14px 0; }
+.plan-timeline svg { color: var(--gold); }
+.plan-timeline time { text-align: right; font-weight: 600; }
+.plan-timeline small { font-weight: 450; color: var(--soft); margin-right: 4px; }
+.time-steps { display: flex; gap: 10px; }
+.main-view--home .context-promo { margin-top: 32px; }
+.main-view--log { padding-top: 38px; }
+@media (hover: hover) {
+  .mode-switch button:hover, .dial:hover .dial-edit, .calc-info:hover, .plan-link:hover { color: #fff4dd; }
+  .choice:enabled:hover { border-color: #e3c993; }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .site--home::before { background-position: 78% top; }
+  .site-toolbar { grid-template-columns: auto 1fr auto; }
+  .site-nav { justify-content: center; gap: 21px; }
+  .site-nav a { font-size: 15px; }
+  .suggestions { padding-inline: 20px; }
+  .setup { padding-inline: 18px; }
+  .mode-switch button { font-size: 14px; }
+  .choice { padding: 12px; }
+  .choice-time { font-size: 29px; }
+  .choice-detail { font-size: 13px; }
+  .horizon { right: -10px; }
+}
+@media (max-width: 760px) {
+  .night-intro { min-height: 110px; padding: 0 3px; gap: 6px; }
+  .night-date { font-size: 13px; gap: 6px; }
+  .night-date svg { width: 14px; }
+  .night-intro h1 { font-size: 28px; }
+  .night-intro p { font-size: 14px; color: #e1e5f6; text-shadow: 0 1px 5px #12172d; }
+  .planner { grid-template-columns: 100%; border-radius: 23px; padding: 0 17px; }
+  .setup, .suggestions { margin: 0; padding: 15px 0 16px; border-right: none; }
+  .suggestions { border-top: 1px solid var(--line); }
+  .planner-head { min-height: 26px; margin-bottom: 10px; }
+  .planner-head h2 { font-size: 18px; gap: 7px; }
+  .planner-head h2 svg { width: 20px; height: 20px; }
+  .calc-info, .plan-link { font-size: 13px; min-height: 36px; }
+  .mode-switch button { font-size: 14px; min-height: 35px; border-radius: 10px; }
+  .mode-switch { padding: 3px; border-radius: 12px; }
+  .planner .setup {
+    display: grid;
+    grid-template-columns: 54% 46%;
+    align-items: center;
+    row-gap: 12px;
+    padding-bottom: 9px;
+  }
+  .setup .planner-head { display: contents; }
+  .setup .planner-head h2 { display: none; }
+  .setup .plan-link { grid-column: 2; grid-row: 3; align-self: start; margin-top: -9px; }
+  .setup:has(.plan-link) .dial { grid-column: 1; grid-row: 2 / 4; }
+  .setup:has(.plan-link) .latency { grid-column: 2; grid-row: 2; align-self: end; }
+  .mode-switch { grid-column: span 2; grid-row: 1; }
+  .dial { width: min(155px, 100%); gap: 4px; margin: auto; }
+  .dial-label { font-size: 12px; }
+  .dial-time { font-size: 30px; }
+  .dial-time small { font-size: 14px; margin-right: 3px; }
+  .dial-edit { font-size: 12px; }
+  .latency { justify-content: center; flex-wrap: wrap; max-width: 118px; margin-inline: auto; font-size: 14px; gap: 12px 6px; }
+  .latency-input { margin: 0; }
+  .latency > svg { width: 18px; }
+  .latency-input select { min-height: 41px; font-size: 15px; width: 104px; }
+  .choices { gap: 8px; }
+  .choice { min-height: 93px; gap: 2px; padding: 10px 12px; border-radius: 14px; }
+  .choice-check { right: 9px; top: 10px; height: 17px; width: 17px; }
+  .choice-day { font-size: 12px; line-height: 18px; gap: 5px; }
+  .choice-day span { font-size: 11px; padding-inline: 5px; }
+  .choice-time { font-size: 25px; }
+  .choice-time small { font-size: 14px; }
+  .choice-detail { font-size: 12px; gap: 5px; text-shadow: 0 1px 3px #191b32; }
+  .horizon { width: 49%; right: -6px; }
+  .plan-hint { margin: 11px 0; font-size: 13px; }
+  .gold-action { min-height: 49px; font-size: 16px; }
+  .daily-tip--home { margin-top: 14px; }
+  .main-view--home .context-promo { margin-top: 22px; }
+  .main-view--log { padding-top: 22px; }
+  .plan-timeline li { font-size: 15px; }
+  .plan-timeline small { display: block; }
+}
+@media (max-width: 379px) {
+  .night-intro h1 { font-size: 25px; }
+  .night-intro p { font-size: 13px; }
+  .planner { padding-inline: 12px; }
+  .choice { padding: 9px; }
+  .choice-time { font-size: 23px; }
+  .choice-detail { font-size: 11px; }
+  .horizon { right: -12px; }
+  .plan-hint { font-size: 12px; }
+}
+
+@media (min-width: 761px) and (max-width: 870px) {
+  .site-nav { gap: 16px; }
+  .bell-button { padding-inline: 12px; }
+}
+@media (max-width: 344px) {
+  .dial-time { font-size: 27px; }
+  .dial-edit, .dial-label { font-size: 11px; }
+}
