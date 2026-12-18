@@ -83,7 +83,10 @@ as $$
   join auth.sessions as s on s.user_id = u.id
   where u.id = (select auth.uid())
     and u.email_confirmed_at is not null
-    and s.id = (select (auth.jwt()->>'session_id')::uuid);
+    and u.deleted_at is null
+    and u.is_anonymous is false
+    and s.id = (select (auth.jwt()->>'session_id')::uuid)
+    and (s.not_after is null or s.not_after > statement_timestamp());
 $$;
 
 revoke all on all functions in schema pogeun_private from public, anon, authenticated;
@@ -110,6 +113,23 @@ revoke all on table public.sleep_accounts from public, anon, authenticated;
 grant select on table public.sleep_accounts to authenticated;
 create policy read_own_sleep_account on public.sleep_accounts for select to authenticated
   using (user_id = (select pogeun_private.member_id()));
+
+-- An empty RLS result alone cannot distinguish "never opted in" from a
+-- revoked session. Report the latter explicitly and keep RLS on for reads.
+create function public.read_sleep_account()
+returns setof public.sleep_accounts
+language plpgsql stable security invoker
+set search_path = ''
+as $$
+declare
+  member uuid := pogeun_private.member_id();
+begin
+  if member is null then
+    raise sqlstate '42501' using message = 'verified_session_required';
+  end if;
+  return query select s.* from public.sleep_accounts as s where s.user_id = member;
+end;
+$$;
 
 create function public.save_sleep_account(
   p_revision integer, p_logs jsonb, p_plan jsonb, p_consent_version text
@@ -185,10 +205,12 @@ begin
   if member is null then
     raise sqlstate '42501' using message = 'verified_session_required';
   end if;
-  -- A fresh JWT after a token refresh or a login on another device is
-  -- insufficient. Check the sign-in and the caller's own session creation.
+  -- A recovery link or email confirmation can also create a new session.
+  -- Require a password-authenticated session, in either Supabase AMR format.
   delete from auth.users as u
     where u.id = member
+      and ((auth.jwt()->'amr') @> '[{"method":"password"}]'::jsonb
+        or (auth.jwt()->'amr') @> '["password"]'::jsonb)
       and u.last_sign_in_at between deadline and statement_timestamp()
       and exists (
         select 1 from auth.sessions as s
@@ -202,9 +224,11 @@ begin
 end;
 $$;
 
+revoke all on function public.read_sleep_account() from public, anon, authenticated;
 revoke all on function public.save_sleep_account(integer, jsonb, jsonb, text) from public, anon, authenticated;
 revoke all on function public.erase_sleep_account(integer) from public, anon, authenticated;
 revoke all on function public.delete_pogeun_account() from public, anon, authenticated;
+grant execute on function public.read_sleep_account() to authenticated;
 grant execute on function public.save_sleep_account(integer, jsonb, jsonb, text) to authenticated;
 grant execute on function public.erase_sleep_account(integer) to authenticated;
 grant execute on function public.delete_pogeun_account() to authenticated;

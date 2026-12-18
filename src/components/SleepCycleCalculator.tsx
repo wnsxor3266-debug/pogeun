@@ -103,18 +103,19 @@ function PlanSheet({ plan, onClose, onRemove, justSaved, store }: {
   </Sheet>
 }
 
-function Choice({ option, now, reverse, active, onSelect }: {
+function Choice({ option, now, reverse, active, pending, onSelect }: {
   option: PlanOption
   now: Date
   reverse: boolean
   active: boolean
+  pending: boolean
   onSelect: () => void
 }) {
   const date = reverse ? option.bedtime : option.wake
   const [period, clock] = formatClockTime(timeString(date)).split(' ')
   const enabled = planAvailable(option, now)
   return <button type="button" className={'choice choice--' + option.cycles} onClick={onSelect}
-    aria-pressed={active} disabled={!enabled}>
+    aria-pressed={active} disabled={pending || !enabled}>
     <Horizon cycles={option.cycles} night={date.getHours() < 6 || date.getHours() >= 19} />
     <span className="choice-check" aria-hidden>{active && <Check size={14} strokeWidth={3} />}</span>
     <span className="choice-day">
@@ -155,7 +156,7 @@ export default function SleepCycleCalculator({ store }: { store: SleepStore }) {
     trackCustom('CalculateSleep')
   }
   async function save() {
-    if (!current) return
+    if (store.pending || !current) return
     if (!planAvailable(current, new Date())) {
       setError('선택한 시각이 지났어요. 다시 계산한 시간을 확인해 주세요.')
       return
@@ -182,17 +183,17 @@ export default function SleepCycleCalculator({ store }: { store: SleepStore }) {
       <h1>오늘 밤의 수면 계획</h1>
       <p>수면 주기에 맞춰 취침·기상 시간을 찾아보세요.</p>
     </div>
-    <div className="planner">
+    <div className="planner" aria-busy={store.pending}>
       <section className="setup" aria-label="시간 설정">
         <div className="planner-head">
           <h2 id="setup-title"><MoonStar />시간 설정</h2>
-          {saved && <button className="plan-link" onClick={() => setSheet('saved')}><BookmarkCheck size={17} />저장한 계획</button>}
+          {saved && <button className="plan-link" disabled={store.pending} onClick={() => setSheet('saved')}><BookmarkCheck size={17} />저장한 계획</button>}
         </div>
         <div className="mode-switch" role="group" aria-label="계산 기준 선택">
-          {MODES.map(({id, label}) => <button type="button" key={id} aria-pressed={mode === id}
+          {MODES.map(({id, label}) => <button type="button" key={id} disabled={store.pending} aria-pressed={mode === id}
             onClick={() => selectMode(id)}>{label}</button>)}
         </div>
-        <button type="button" className="dial" onClick={() => setSheet('time')} aria-haspopup="dialog"
+        <button type="button" className="dial" disabled={store.pending} onClick={() => setSheet('time')} aria-haspopup="dialog"
           aria-label={timeLabel + ' ' + period + ' ' + clock + ', ' + (reverse ? '기상' : '취침') + ' 시간 변경'}>
           <Dial duration={current?.durationMinutes ?? 0} />
           <span className="dial-label">{timeLabel}</span>
@@ -201,7 +202,7 @@ export default function SleepCycleCalculator({ store }: { store: SleepStore }) {
         </button>
         <label className="latency"><BedDouble size={21} aria-hidden />잠들기까지
           <span className="latency-input">
-            <select value={latency} onChange={e => { setLatency(Number(e.target.value)); setError('') }} aria-label="잠드는 데 걸리는 시간">
+            <select value={latency} disabled={store.pending} onChange={e => { setLatency(Number(e.target.value)); setError('') }} aria-label="잠드는 데 걸리는 시간">
               {[0, 5, 10, 15, 20, 25, 30, 45, 60].map(n => <option key={n} value={n}>{n === 0 ? '바로' : n + '분'}</option>)}
             </select>
             <ChevronDown size={16} aria-hidden />
@@ -211,10 +212,10 @@ export default function SleepCycleCalculator({ store }: { store: SleepStore }) {
       <section className="suggestions" aria-labelledby="suggestions-title">
         <div className="planner-head">
           <h2 id="suggestions-title">{reverse ? <BedDouble /> : <Sunrise />}{reverse ? '추천 취침 시간' : '추천 기상 시간'}</h2>
-          <button className="calc-info" onClick={() => setSheet('info')}>계산 기준<CircleHelp size={16} /></button>
+          <button className="calc-info" disabled={store.pending} onClick={() => setSheet('info')}>계산 기준<CircleHelp size={16} /></button>
         </div>
         <div className="choices" role="group" aria-label={reverse ? '취침 시간 선택' : '기상 시간 선택'}>
-          {options.map(option => <Choice key={option.cycles} option={option} now={now} reverse={reverse}
+          {options.map(option => <Choice key={option.cycles} pending={store.pending} option={option} now={now} reverse={reverse}
             active={option === current} onSelect={() => { setCycles(option.cycles); setError('') }} />)}
         </div>
         <div className="plan-controls" aria-live="polite">
@@ -228,7 +229,7 @@ export default function SleepCycleCalculator({ store }: { store: SleepStore }) {
             </button>
           </> : <>
             <p className="plan-hint">선택한 기상 시간에 맞는 취침 시각이 모두 지났어요.</p>
-            <button className="gold-action" onClick={() => selectMode('now')}>지금 기준으로 보기</button>
+            <button className="gold-action" disabled={store.pending} onClick={() => selectMode('now')}>지금 기준으로 보기</button>
           </>}
           {error && <p role="alert">{error}</p>}
         </div>

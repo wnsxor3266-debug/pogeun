@@ -128,7 +128,7 @@ function SleepLog({ store }: { store: SleepStore }) {
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!validDate || duration === null) return
+    if (pending || !validDate || duration === null) return
     try {
       await store.saveLog(bedTime, wakeTime, quality, date)
     } catch {
@@ -173,15 +173,16 @@ function SleepLog({ store }: { store: SleepStore }) {
           ref={form}
           tabIndex={-1}
           aria-label="수면 기록 입력"
+          aria-busy={pending}
           onSubmit={save}
           onChange={() => { setSaved(false); setSaveError(false) }}
         >
           <div className="sl-row">
             <label htmlFor="log-date">일어난 날</label>
             <div className="sl-date">
-              {date !== today && <button type="button" onClick={() => changeDate(today)}>오늘</button>}
+              {date !== today && <button type="button" disabled={pending} onClick={() => changeDate(today)}>오늘</button>}
               <input
-                id="log-date" type="date" value={date} max={today} required
+                id="log-date" type="date" disabled={pending} value={date} max={today} required
                 aria-invalid={!validDate} onChange={(e) => changeDate(e.target.value)}
               />
             </div>
@@ -192,7 +193,7 @@ function SleepLog({ store }: { store: SleepStore }) {
             <div>
               <strong>저장한 계획</strong>
               <span>{formatClockTime(timeString(reference.onset))} – {formatClockTime(timeString(reference.wake))}</span>
-              {!existing && <button type="button" onClick={() => setDraft({
+              {!existing && <button type="button" disabled={pending} onClick={() => setDraft({
                 ...draft, bedTime: timeString(reference.onset), wakeTime: timeString(reference.wake),
               })}>시간 불러오기</button>}
             </div>
@@ -201,12 +202,12 @@ function SleepLog({ store }: { store: SleepStore }) {
           <div className="sl-times">
             <label>
               <span><Moon size={18} aria-hidden />잠든 시간</span>
-              <input type="time" required value={bedTime} aria-invalid={duration === null}
+              <input type="time" required disabled={pending} value={bedTime} aria-invalid={duration === null}
                 onChange={(e) => setDraft({ ...draft, bedTime: e.target.value })} />
             </label>
             <label>
               <span><Sun size={18} aria-hidden />일어난 시간</span>
-              <input type="time" required value={wakeTime} aria-invalid={duration === null}
+              <input type="time" required disabled={pending} value={wakeTime} aria-invalid={duration === null}
                 onChange={(e) => setDraft({ ...draft, wakeTime: e.target.value })} />
             </label>
           </div>
@@ -222,7 +223,7 @@ function SleepLog({ store }: { store: SleepStore }) {
             {difference === 0 ? '계획한 수면 시간과 같아요.' :
               '계획보다 ' + formatDuration(Math.abs(difference)) + (difference > 0 ? ' 더 길어요.' : ' 더 짧아요.')}
           </p>}
-          <fieldset className="sl-feelings">
+          <fieldset className="sl-feelings" disabled={pending}>
             <legend>수면의 질</legend>
             <span>{FEELINGS[quality - 1]}</span>
             <div>
@@ -269,13 +270,13 @@ function SleepLog({ store }: { store: SleepStore }) {
                     {deleting === day ? (
                       <>
                         <span>삭제할까요?</span>
-                        <button onClick={() => setDeleting(null)}>취소</button>
+                        <button disabled={pending} onClick={() => setDeleting(null)}>취소</button>
                         <button disabled={pending} className="sl-danger" onClick={() => remove(day)}>삭제 확인</button>
                       </>
                     ) : (
                       <>
-                        <button aria-label={dateLabel + ' 기록 수정'} onClick={() => edit(day)}>수정</button>
-                        <button aria-label={dateLabel + ' 기록 삭제'} onClick={() => { setDeleting(day); setDeleteMessage('') }}>삭제</button>
+                        <button disabled={pending} aria-label={dateLabel + ' 기록 수정'} onClick={() => edit(day)}>수정</button>
+                        <button disabled={pending} aria-label={dateLabel + ' 기록 삭제'} onClick={() => { setDeleting(day); setDeleteMessage('') }}>삭제</button>
                       </>
                     )}
                   </div>

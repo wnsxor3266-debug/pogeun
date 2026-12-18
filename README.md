@@ -30,3 +30,7 @@ If you are developing a production application, we recommend enabling type-aware
 ```
 
 See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+
+## 회원 기능
+
+[포근 웹 회원가입·로그인 및 수면 데이터베이스 설정](docs/accounts.md)

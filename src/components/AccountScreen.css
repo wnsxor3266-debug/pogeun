@@ -91,7 +91,7 @@
 }
 
 .ac-mail { font-size: 16px; }
-.ac-mail strong { display: block; margin-bottom: 6px; color: var(--ivory); }
+.ac-mail strong { display: block; margin-bottom: 6px; color: var(--ivory); overflow-wrap: anywhere; }
 .ac-page .ac-agreement { border-top: 1px solid var(--line); padding-top: 15px; }
 .ac-agreement a { display: inline-block; color: #e0e7ff; padding: 10px 0; text-underline-offset: 3px; }
 .ac-check {

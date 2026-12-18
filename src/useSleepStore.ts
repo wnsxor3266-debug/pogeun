@@ -11,6 +11,7 @@ const readFailure = '서버 기록을 불러오지 못했어요. 연결 상태�
 const saveFailure = '변경 사항을 저장하지 못했어요. 연결 상태를 확인하고 다시 시도해 주세요.'
 const storageFailure = '이 브라우저의 저장 권한과 남은 공간을 확인해 주세요.'
 const conflict = '다른 기기에서 기록이 바뀌었어요. 최신 기록을 불러온 뒤 다시 시도해 주세요.'
+const sessionFailure = '로그인 상태를 확인할 수 없어요. 내 계정에서 로그아웃한 후 다시 로그인해 주세요.'
 
 function guest(): SleepData {
   return {logs: loadSleepLogs(), plan: packPlan(loadPlan())}
@@ -24,11 +25,13 @@ type Snapshot = {
 
 async function readCloud(owner: string): Promise<Snapshot> {
   const bearer = await memberToken(owner)
-  const {data, error} = await requireBackend().from('sleep_accounts')
-    .select('revision,logs,plan,consent_version,consent_at,updated_at')
-    .eq('user_id', owner).setHeader('Authorization', bearer).maybeSingle()
+  // Empty is a device-only account only after the server verified this session.
+  const {data, error, status} = await requireBackend().rpc('read_sleep_account')
+    .setHeader('Authorization', bearer).maybeSingle()
+  if (error?.code === '42501' || status === 401) throw new Error(sessionFailure)
   if (error) throw new Error(readFailure)
   if (!data) return { owner, revision: 0, data: guest() }
+  if (typeof data !== 'object' || !('user_id' in data) || data.user_id !== owner) throw new Error(readFailure)
   const row = parseAccountRow(data)
   if (row.consent_version !== CONSENT_VERSION || row.revision < 1) throw new Error(readFailure)
   return {owner, data: {logs: row.logs, plan: row.plan}, revision: row.revision, updatedAt: row.updated_at}
@@ -53,8 +56,10 @@ export function useSleepStore() {
     try {
       const next = owner ? await readCloud(owner) : {owner, data: guest(), revision: 0}
       if (id === generation.current) setSnapshot(next)
-    } catch {
-      if (id === generation.current) setIssue(readFailure)
+    } catch (error) {
+      if (id === generation.current) {
+        setIssue(error instanceof Error && error.message === sessionFailure ? sessionFailure : readFailure)
+      }
     }
   }, [owner, loading])
 
@@ -101,9 +106,8 @@ export function useSleepStore() {
           throw new Error(conflict)
         }
         if (result.error.code === '42501' || result.status === 401) {
-          const message = '로그인 상태를 확인할 수 없어요. 로그아웃한 후 다시 로그인해 주세요.'
-          setIssue(message)
-          throw new Error(message)
+          setIssue(sessionFailure)
+          throw new Error(sessionFailure)
         }
         throw new Error(saveFailure)
       }
@@ -136,9 +140,9 @@ export function useSleepStore() {
       if (synced) throw new Error(conflict)
       await write({logs: [], plan: null})
     },
-    async importDevice() {
+    async importDevice(confirmed: SleepData) {
       if (!current || !synced) throw new Error(saveFailure)
-      await write(importGuestData(current.data, guest()))
+      await write(importGuestData(current.data, confirmed))
     },
     async erase() {
       if (!synced) throw new Error(saveFailure)

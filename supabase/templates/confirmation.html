@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="format-detection" content="telephone=no">
+    <title>포근 회원가입 이메일 인증</title>
+  </head>
+  <body style="margin:0;padding:0;background-color:#1c2033;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#1c2033">
+      <tr>
+        <td align="center" style="padding:28px 12px;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#282d48" style="max-width:520px;border-radius:20px;">
+            <tr>
+              <td align="left" style="padding:30px 24px;color:#f7f7fc;font-family:'Apple SD Gothic Neo','Malgun Gothic',Arial,sans-serif;font-size:16px;line-height:1.65;word-break:keep-all;">
+                <p style="margin:0 0 22px;color:#efcc87;font-size:20px;font-weight:bold;"><span aria-hidden="true">✦&nbsp;</span> 포근</p>
+                <h1 style="margin:0 0 12px;font-size:23px;line-height:1.4;color:#f7f7fc;">가입 이메일을 확인해 주세요</h1>
+                <p style="margin:0 0 20px;">포근에 오신 걸 환영해요. 아래 두 가지 방법 중 하나만 선택해 가입을 마쳐 주세요.</p>
+                <p style="margin:0 0 12px;color:#d3d8ed;">가입을 시작한 브라우저에서 아래 버튼을 눌러 주세요.</p>
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td align="center" bgcolor="#efcc87" style="border-radius:12px;mso-padding-alt:14px 16px;">
+                      <a href="{{ .ConfirmationURL }}" style="display:block;padding:14px 16px;color:#1c2033;text-decoration:none;font-size:17px;line-height:24px;font-weight:bold;">이메일 인증하기</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:24px 0 12px;color:#d3d8ed;">또는 인증 메일을 요청한 포근 화면으로 돌아가 아래 번호를 입력해 주세요.</p>
+                <div style="padding:14px 8px;background-color:#1c2033;border-radius:12px;text-align:center;">
+                  <p style="margin:0 0 4px;font-size:14px;color:#bdc4df;">일회용 인증 번호</p>
+                  <p dir="ltr" style="margin:0;color:#efcc87;font-family:Consolas,'Courier New',monospace;font-size:26px;font-weight:bold;letter-spacing:3px;line-height:1.4;">{{ .Token }}</p>
+                </div>
+                <p style="margin:24px 0 0;padding-top:18px;border-top:1px solid #454b67;color:#bdc4df;font-size:14px;">인증 번호와 링크는 누구에게도 알려 주지 마세요. 직접 가입을 요청하지 않으셨다면 이 메일을 삭제해 주세요.</p>
+              </td>
+            </tr>
+          </table>
+        </td>
+      </tr>
+    </table>
+  </body>
+</html>

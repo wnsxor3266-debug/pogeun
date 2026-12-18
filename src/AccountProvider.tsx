@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js'
 import { AccountContext, type Account, type Member } from './account'
 import { backend, requireBackend } from './backend'
 
-const invalidLink = '인증 링크가 만료됐거나 가입을 시작한 브라우저와 달라요. 원래 브라우저에서 열거나 새 링크를 요청해 주세요.'
+const invalidLink = '링크가 만료됐거나 요청한 브라우저와 달라요. 이미 가입을 확인했다면 로그인해 주세요. 비밀번호를 잊었다면 재설정 메일을 다시 요청해 주세요.'
 const authFailure = '로그인할 수 없어요. 이메일과 비밀번호를 확인하고 이메일 인증을 마쳐 주세요.'
 const deliveryFailure = '요청을 처리하지 못했어요. 이메일 주소를 확인하고 잠시 후 다시 시도해 주세요.'
 const callbackUrl = location.origin + '/?auth=confirm'
@@ -23,8 +23,21 @@ function check(error: { code?: string; status?: number } | null, fallback: strin
   throw new Error(fallback)
 }
 
+// UI identity only. Authorization is enforced by Supabase and the DB.
 function toMember(session: Session | null): Member | null {
-  return session ? { id: session.user.id, email: session.user.email } : null
+  if (!session) return null
+  try {
+    const payload = session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+    const sessionId = JSON.parse(atob(payload)).session_id
+    if (typeof sessionId !== 'string' || !sessionId) return null
+    return { id: session.user.id, email: session.user.email, sessionId }
+  } catch { return null }
+}
+
+// Persist only the opaque session identifier for a reload in the same tab.
+const recoveryKey = 'pogeun.auth.recovery'
+function readRecovery() {
+  try { return sessionStorage.getItem(recoveryKey) } catch { return null }
 }
 
 // Exchange an email code only once even if StrictMode remounts the provider.
@@ -43,7 +56,8 @@ async function initialize() {
     }
   }
   const result = await client.auth.getSession()
-  return { user: toMember(result.data.session), recovery: false, callbackError: isCallback ? invalidLink : '' }
+  const user = toMember(result.data.session)
+  return { user, recovery: Boolean(user && user.sessionId === readRecovery()), callbackError: isCallback ? invalidLink : '' }
 }
 const initial = backend ? initialize().catch(() => ({
   user: null, recovery: false, callbackError: '회원 정보를 확인하지 못했어요. 연결 후 다시 시도해 주세요.',
@@ -52,8 +66,17 @@ const initial = backend ? initialize().catch(() => ({
 export default function AccountProvider({children}: {children: ReactNode}) {
   const [loading, setLoading] = useState(Boolean(backend))
   const [user, setUser] = useState<Member | null>(null)
-  const [recovery, setRecovery] = useState(false)
+  const [resetSession, setResetSession] = useState<string | null>(null)
+  const recovery = Boolean(user && resetSession && resetSession === user.sessionId)
   const [callbackError, setCallbackError] = useState('')
+
+  useEffect(() => {
+    if (loading) return
+    try {
+      if (recovery && resetSession) sessionStorage.setItem(recoveryKey, resetSession)
+      else sessionStorage.removeItem(recoveryKey)
+    } catch { /* In-memory recovery still works without browser storage. */ }
+  }, [loading, recovery, resetSession])
 
   useEffect(() => {
     if (!initial || !backend) return
@@ -63,18 +86,20 @@ export default function AccountProvider({children}: {children: ReactNode}) {
     void initial.then(state => {
       if (!alive) return
       setUser(state.user)
-      setRecovery(state.recovery)
+      setResetSession(state.recovery && state.user ? state.user.sessionId : null)
       setCallbackError(state.callbackError)
       setLoading(false)
       const { data } = client.auth.onAuthStateChange((event, session) => {
         if (!alive) return
-        setUser(toMember(session))
+        const next = toMember(session)
+        setUser(next)
+        setResetSession(previous => previous === next?.sessionId ? previous : null)
         if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return
         setCallbackError('')
-        if (event === 'PASSWORD_RECOVERY') {
-          setRecovery(true)
+        if (event === 'PASSWORD_RECOVERY' && next) {
+          setResetSession(next.sessionId)
           location.hash = 'account'
-        } else if (event === 'SIGNED_OUT' || !session) setRecovery(false)
+        }
       })
       unwatch = () => data.subscription.unsubscribe()
     })
@@ -83,9 +108,9 @@ export default function AccountProvider({children}: {children: ReactNode}) {
 
   async function signOut() {
     const { error } = await requireBackend().auth.signOut({scope: 'local'})
-    check(error, '로그아웃하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.')
-    setRecovery(false)
-    setUser(null)
+    // SIGNED_OUT owns the local state. A late response may arrive after a
+    // different account has signed in through another tab.
+    check(error, '이 기기에서 로그아웃했어요. 연결 문제로 서버의 세션 종료는 확인하지 못했어요.')
   }
 
   const value: Account = {
@@ -104,7 +129,6 @@ export default function AccountProvider({children}: {children: ReactNode}) {
       setCallbackError('')
       const { error } = await requireBackend().auth.signInWithPassword({ email, password })
       check(error, authFailure)
-      setRecovery(false)
     },
     async resend(email) {
       setCallbackError('')
@@ -116,14 +140,24 @@ export default function AccountProvider({children}: {children: ReactNode}) {
       const { error } = await requireBackend().auth.resetPasswordForEmail(email, {redirectTo: resetUrl})
       check(error, deliveryFailure)
     },
+    async verifyCode(email, token, type) {
+      setCallbackError('')
+      const invalid = '인증 번호가 올바르지 않거나 만료됐어요. 최근에 받은 메일을 확인해 주세요.'
+      if (!/^[0-9]{6,10}$/.test(token)) throw new Error(invalid)
+      const { data, error } = await requireBackend().auth.verifyOtp({ email, token, type })
+      check(error, invalid)
+      if (!data.session) throw new Error(invalid)
+    },
     async changePassword(password) {
       if (!user || !recovery) throw new Error(invalidLink)
       const client = requireBackend()
       const current = await client.auth.getSession()
-      if (current.data.session?.user.id !== user.id) throw new Error(invalidLink)
+      const active = toMember(current.data.session)
+      if (active?.id !== user.id || active.sessionId !== resetSession) throw new Error(invalidLink)
       const { error } = await client.auth.updateUser({password})
       check(error, '비밀번호를 변경하지 못했어요. 재설정 메일을 다시 요청해 주세요.')
-      setRecovery(false)
+      setResetSession(null)
+      if (toMember((await client.auth.getSession()).data.session)?.sessionId !== active.sessionId) return
       const result = await client.auth.signOut({scope: 'global'})
       check(result.error, '비밀번호를 변경했어요. 계정 화면에서 로그아웃해 주세요.')
     },
@@ -136,7 +170,10 @@ export default function AccountProvider({children}: {children: ReactNode}) {
       if (!data.session || data.user.id !== user.id) throw new Error(authFailure)
       const result = await client.rpc('delete_pogeun_account').setHeader('Authorization', 'Bearer ' + data.session.access_token)
       check(result.error, '탈퇴하지 못했어요. 로그인 후 다시 시도해 주세요.')
-      await signOut()
+      // Deletion has committed. A failed revocation request cannot undo it.
+      if (toMember((await client.auth.getSession()).data.session)?.sessionId === toMember(data.session)?.sessionId) {
+        await client.auth.signOut({scope: 'local'})
+      }
     },
   }
 

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import {
   ArrowLeft, ArrowRight, CheckCircle2, Eye, EyeOff, KeyRound, LoaderCircle, LockKeyhole,
   LogOut, Mail, MailCheck, MoonStar, ShieldCheck, Trash2, UserRound,
@@ -64,19 +64,30 @@ function SubmitButton({ pending, children, danger = false }: {
 export default function AccountScreen({ children }: { children: ReactNode }) {
   const {
     configured, loading, user, recovery, signUp, signIn, resend, requestReset, changePassword,
-    signOut, deleteAccount,
+    signOut, deleteAccount, verifyCode,
   } = useAccount()
   const [guestView, setGuestView] = useState<GuestView>('signIn')
   const [email, setEmail] = useState('')
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [message, setMessage] = useState('')
-  const [deleting, setDeleting] = useState(false)
+  const [deletingFor, setDeletingFor] = useState<string | null>(null)
+  const deleting = Boolean(user && deletingFor === user.id)
   const headingRef = useRef<HTMLHeadingElement>(null)
   const view = recovery ? 'recovery' : guestView
   const member = Boolean(user && !recovery)
   const newPassword = view === 'signUp' || view === 'recovery'
   const mailNotice = view === 'verify' || view === 'requested'
+
+  // Do not carry credentials, email or a deletion dialog to another account.
+  useLayoutEffect(() => {
+    if (!user?.id) return
+    setDeletingFor(null)
+    setEmail('')
+    setGuestView('signIn')
+    setError('')
+    setMessage('')
+  }, [user?.id])
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true })
@@ -146,7 +157,7 @@ export default function AccountScreen({ children }: { children: ReactNode }) {
 
   function leave(notice: string) {
     setEmail('')
-    setDeleting(false)
+    setDeletingFor(null)
     show('signIn', notice)
   }
 
@@ -160,7 +171,7 @@ export default function AccountScreen({ children }: { children: ReactNode }) {
 
   function closeDeletion() {
     if (pending) return
-    setDeleting(false)
+    setDeletingFor(null)
     setError('')
   }
 
@@ -207,7 +218,7 @@ export default function AccountScreen({ children }: { children: ReactNode }) {
         <div className="ac-settings">
           <p>로그아웃하면 게스트로 돌아가요. 이 기기에 저장한 게스트 기록은 회원 기록과 따로 유지돼요.</p>
           <button type="button" disabled={pending} className="ac-link ac-danger-link"
-            onClick={() => { setError(''); setMessage(''); setDeleting(true) }}>
+            onClick={() => { setError(''); setMessage(''); setDeletingFor(user.id) }}>
             <Trash2 size={16} aria-hidden /> 회원 탈퇴
           </button>
         </div>
@@ -246,23 +257,36 @@ export default function AccountScreen({ children }: { children: ReactNode }) {
           {view === 'recovery' && <p>새로 사용할 비밀번호를 두 번 입력해 주세요.</p>}
         </div>
         {mailNotice ? (
-          <div className="ac-form">
+          <form className="ac-form" aria-busy={pending} onSubmit={event => {
+            event.preventDefault()
+            const token = String(new FormData(event.currentTarget).get('token') ?? '').trim()
+            void run(() => verifyCode(email, token, view === 'verify' ? 'signup' : 'recovery'), () => setEmail(''))
+          }}>
             <p className="ac-mail">
               <strong>{email}</strong>
               {view === 'verify'
-                ? '가입 인증 안내가 오면 메일 속 링크를 열어 주세요.'
-                : '가입된 주소라면 비밀번호 재설정 안내를 받을 수 있어요. 메일 속 링크를 열어 주세요.'}
+                ? '가입 인증 메일이 오면 이 화면에 번호를 입력하거나 이 브라우저에서 메일 속 버튼을 눌러 주세요.'
+                : '가입된 주소라면 재설정 메일을 받을 수 있어요. 아래에 번호를 입력하거나 이 브라우저에서 메일 속 버튼을 눌러 주세요.'}
             </p>
-            <p className="ac-hint">요청한 브라우저에서 메일 링크를 열어 주세요. 메일이 보이지 않으면 스팸함도 확인해 주세요.</p>
+            <div className="ac-field">
+              <label htmlFor="ac-token">일회용 인증 번호</label>
+              <div className="ac-entry">
+                <KeyRound size={18} aria-hidden />
+                <input id="ac-token" name="token" inputMode="numeric" autoComplete="one-time-code"
+                  pattern="[0-9]{6,10}" required maxLength={10} placeholder="메일에 있는 숫자" />
+              </div>
+            </div>
             {feedback}
-            <button type="button" className="gold-action" disabled={pending} onClick={() => show('signIn')}>로그인으로 돌아가기</button>
+            <SubmitButton pending={pending}>인증 번호 확인</SubmitButton>
+            <p className="ac-hint">메일이 보이지 않으면 스팸함도 확인해 주세요. 인증 번호와 링크는 누구에게도 알려 주지 마세요.</p>
             <button type="button" className="quiet-action" disabled={pending}
               onClick={() => show(view === 'verify' ? 'resend' : 'forgot')}>
               {view === 'verify' ? '인증 메일 다시 요청하기' : '재설정 메일 다시 요청하기'}
             </button>
-          </div>
+            <button type="button" className="ac-link" disabled={pending} onClick={() => show('signIn')}>로그인으로 돌아가기</button>
+          </form>
         ) : (
-          <form key={view} className="ac-form" onSubmit={submit} aria-busy={pending}>
+          <form key={view === 'recovery' ? user?.sessionId : view} className="ac-form" onSubmit={submit} aria-busy={pending}>
             {view !== 'recovery' ? (
               <div className="ac-field">
                 <label htmlFor="ac-email">이메일</label>

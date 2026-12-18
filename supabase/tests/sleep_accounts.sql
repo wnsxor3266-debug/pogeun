@@ -15,7 +15,10 @@ declare
   a_session uuid := gen_random_uuid();
   b_session uuid := gen_random_uuid();
   old_session uuid := gen_random_uuid();
+  expired_session uuid := gen_random_uuid();
   unverified_session uuid := gen_random_uuid();
+  password_claim jsonb := jsonb_build_array(jsonb_build_object('method', 'password',
+    'timestamp', extract(epoch from now())::bigint));
 begin
   insert into auth.users(id, email, email_confirmed_at, last_sign_in_at)
     values (a, a || '@example.invalid', now(), now()),
@@ -26,10 +29,19 @@ begin
            (old_session, a, now() - interval '6 minutes'),
            (unverified_session, unverified, now());
 
-  perform set_config('fixture.a', jsonb_build_object('sub',a,'session_id',a_session)::text, true);
-  perform set_config('fixture.b', jsonb_build_object('sub',b,'session_id',b_session)::text, true);
+  insert into auth.sessions(id, user_id, created_at, not_after)
+    values (expired_session, a, now() - interval '2 minutes', now() - interval '1 minute');
+  perform set_config('fixture.a', jsonb_build_object('sub',a,'session_id',a_session,
+    'amr',password_claim)::text, true);
+  perform set_config('fixture.b', jsonb_build_object('sub',b,'session_id',b_session,
+    'amr',password_claim)::text, true);
   perform set_config('fixture.old', jsonb_build_object('sub',a,'session_id',old_session,
-    'iat',extract(epoch from now())::int)::text, true);
+    'iat',extract(epoch from now())::int,'amr',password_claim)::text, true);
+  perform set_config('fixture.expired', jsonb_build_object('sub',a,'session_id',expired_session,
+    'amr',password_claim)::text, true);
+  perform set_config('fixture.recovery', jsonb_build_object('sub',a,'session_id',a_session,
+    'amr','[{"method":"recovery"}]'::jsonb)::text, true);
+  perform set_config('fixture.missing_amr', jsonb_build_object('sub',a,'session_id',a_session)::text, true);
   perform set_config('fixture.unverified', jsonb_build_object('sub',unverified,'session_id',unverified_session)::text, true);
   perform set_config('fixture.wrong_session', jsonb_build_object('sub',a,'session_id',b_session)::text, true);
   perform set_config('request.jwt.claim.sub', '', true);
@@ -40,6 +52,7 @@ set local role anon;
 do $anon$
 begin
   if has_table_privilege(current_user, 'public.sleep_accounts', 'SELECT,INSERT,UPDATE,DELETE,TRUNCATE')
+    or has_function_privilege(current_user, 'public.read_sleep_account()', 'EXECUTE')
     or has_function_privilege(current_user, 'public.save_sleep_account(integer,jsonb,jsonb,text)', 'EXECUTE')
     or has_function_privilege(current_user, 'public.erase_sleep_account(integer)', 'EXECUTE')
     or has_function_privilege(current_user, 'public.delete_pogeun_account()', 'EXECUTE')
@@ -64,7 +77,7 @@ begin
      or has_table_privilege(current_user, 'public.sleep_accounts', 'INSERT,UPDATE,DELETE,TRUNCATE')
      or has_sequence_privilege(current_user, 'pogeun_private.sleep_revision_seq', 'SELECT,USAGE,UPDATE')
   then raise exception 'unexpected member privileges'; end if;
-  if exists (select 1 from public.sleep_accounts) then
+  if exists (select 1 from public.sleep_accounts) or exists (select 1 from public.read_sleep_account()) then
     raise exception 'registration created sleep data without consent';
   end if;
 
@@ -114,7 +127,7 @@ begin
   if first_revision is null or first_revision <= 0 then
     raise exception 'first revision must be positive';
   end if;
-  select s.consent_at into strict initial_consent from public.sleep_accounts s
+  select s.consent_at into strict initial_consent from public.read_sleep_account() s
     where s.user_id = auth.uid() and s.logs = save_fixture.logs and s.plan = save_fixture.plan
       and s.revision = first_revision and s.consent_version = 'v1';
   begin
@@ -167,9 +180,16 @@ declare
   a_revision integer := current_setting('fixture.updated_revision')::int;
   b_revision integer;
 begin
-  foreach claims in array array['{}', current_setting('fixture.unverified'), current_setting('fixture.wrong_session')] loop
+  foreach claims in array array['{}', current_setting('fixture.unverified'), current_setting('fixture.wrong_session'),
+    current_setting('fixture.expired')] loop
     perform set_config('request.jwt.claims', claims, true);
     if exists (select 1 from public.sleep_accounts) then raise exception 'invalid read allowed'; end if;
+    begin
+      perform * from public.read_sleep_account();
+      raise exception 'invalid session confused with a new account';
+    exception when insufficient_privilege then
+      if sqlerrm <> 'verified_session_required' then raise; end if;
+    end;
     begin
       perform public.save_sleep_account(0, '[]', null, 'v1');
       raise exception 'invalid session can save';
@@ -188,7 +208,8 @@ begin
   end loop;
 
   perform set_config('request.jwt.claims', current_setting('fixture.b'), true);
-  if exists (select 1 from public.sleep_accounts) then raise exception 'B can see A'; end if;
+  if exists (select 1 from public.sleep_accounts) or exists (select 1 from public.read_sleep_account())
+    then raise exception 'B can see A'; end if;
   begin
     perform public.save_sleep_account(a_revision, '[]', null, 'v1');
     raise exception 'B can save over A';
@@ -202,7 +223,8 @@ begin
   b_revision := public.save_sleep_account(0, '[]', null, 'v1');
   perform set_config('fixture.b_revision', b_revision::text, true);
   if (select count(*) from public.sleep_accounts) <> 1
-    or not exists (select 1 from public.sleep_accounts where user_id = auth.uid())
+    or (select count(*) from public.read_sleep_account()) <> 1
+    or not exists (select 1 from public.read_sleep_account() where user_id = auth.uid())
   then raise exception 'B cannot read only its own account'; end if;
 end;
 $isolation$;
@@ -215,7 +237,8 @@ declare
 begin
   perform set_config('request.jwt.claims', current_setting('fixture.a'), true);
   perform public.erase_sleep_account(prior);
-  if exists (select 1 from public.sleep_accounts) then raise exception 'erased data still visible'; end if;
+  if exists (select 1 from public.sleep_accounts) or exists (select 1 from public.read_sleep_account())
+    then raise exception 'erased data still visible'; end if;
   begin
     perform public.save_sleep_account(prior, '[]', null, 'v1');
     raise exception 'stale device restored erased data';
@@ -243,8 +266,9 @@ do $reauth$
 declare
   claims text;
 begin
-  -- Test both stale sign-in with a new session, and stale session with a new sign-in.
-  foreach claims in array array[current_setting('fixture.b'), current_setting('fixture.old')] loop
+  -- Neither a stale sign-in/session pair nor a fresh email-only session is sufficient.
+  foreach claims in array array[current_setting('fixture.b'), current_setting('fixture.old'),
+    current_setting('fixture.recovery'), current_setting('fixture.missing_amr')] loop
     perform set_config('request.jwt.claims', claims, true);
     begin
       perform public.delete_pogeun_account();
@@ -255,6 +279,12 @@ begin
   end loop;
   perform set_config('request.jwt.claims', current_setting('fixture.a'), true);
   perform public.delete_pogeun_account();
+  begin
+    perform * from public.read_sleep_account();
+    raise exception 'deleted account mistaken for a new account';
+  exception when insufficient_privilege then
+    if sqlerrm <> 'verified_session_required' then raise; end if;
+  end;
   begin
     perform public.save_sleep_account(0, '[]', null, 'v1');
     raise exception 'deleted account can still save';
