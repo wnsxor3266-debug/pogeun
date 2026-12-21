@@ -1,0 +1,18 @@
+.night-lab {
+  box-sizing:border-box; width:min(100%,680px); margin:20px auto; padding:24px;
+  background:#192442; color:#f5f3ee; border:1px solid #394361; border-radius:22px;
+  font-size:15px; line-height:1.65; text-align:left; word-break:keep-all; overflow-wrap:anywhere;
+}
+.night-lab h2 { margin:3px 0 8px; font-size:clamp(21px,5vw,27px); letter-spacing:-.04em }
+.night-lab small,.night-lab a { color:#f4d298; font-weight:600 }
+.night-lab p,.night-lab label { display:block; margin:10px 0 16px; color:#d7def0 }
+.night-lab details { border-top:1px solid #35415e }
+.night-lab summary { cursor:pointer; padding:15px 0; font-weight:650 }
+.night-lab summary::marker { color:#eccb90 }
+.night-lab button,.night-lab a { display:inline-flex; align-items:center; min-height:46px; margin-bottom:12px }
+.night-lab button { border:0; border-radius:14px; background:#f5d597; color:#15213c; padding:10px 18px; font-weight:700; cursor:pointer }
+.night-lab button:disabled { opacity:.55; cursor:wait }
+.night-lab input { accent-color:#f5d597; color-scheme:dark; vertical-align:middle }
+.night-lab input[type=time] { font:inherit; font-size:16px; padding:8px; border:1px solid #7783a5; border-radius:10px; max-width:100% }
+.night-lab :focus-visible { outline:3px solid #bbd5ff; outline-offset:3px }
+@media (max-width:480px) { .night-lab { width:calc(100% - 28px); padding:18px } }
