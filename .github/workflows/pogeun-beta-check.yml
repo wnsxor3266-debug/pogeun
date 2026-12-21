@@ -24,6 +24,12 @@ jobs:
         run: |
           npm install --no-save --ignore-scripts --no-fund --no-audit playwright-core@1.56.1
           CHROME_PATH=$(which google-chrome) node checks/browser.mjs
+      - name: Archive guest web build
+        uses: actions/upload-artifact@v4
+        with:
+          name: pogeun-web-preview-no-server
+          path: dist/
+          retention-days: 7
   native-contracts:
     runs-on: ubuntu-latest
     timeout-minutes: 6
@@ -41,3 +47,16 @@ jobs:
           curl -fsSL https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o json.jar
           javac -cp json.jar -d . native/android/MemberClient.java checks/MemberCheck.java
           java -cp .:json.jar cloud.pogeun.app.MemberCheck
+      - name: Android Health Connect SDK
+        if: always()
+        run: |
+          SDK=$(find "$ANDROID_HOME/platforms" -name android.jar | sort -V | tail -1)
+          test -s "$SDK"
+          javac -cp "$SDK" -d . native/android/*.java
+      - name: Swift HealthKit syntax
+        if: always()
+        run: swiftc -frontend -parse native/ios/WearableHistory.swift
+      - name: Home Assistant YAML structure
+        if: always()
+        run: |
+          ruby -ryaml -e 'x=YAML.load_file("public/pogeun-bedroom.yaml"); abort unless x["blueprint"]["input"].size==6 && x["trigger"].size==2 && x["action"].first["choose"].size==2'
