@@ -15,6 +15,9 @@ import { calculateStreak } from './sleepLog'
 import { trackCustom, trackPageView } from './metaPixel'
 import './shell.css'
 
+const NightLab = lazy(() => import('./components/NightLab'))
+const BrandShop = lazy(() => import('./components/BrandShop'))
+const PlusBeta = lazy(() => import('./components/PlusBeta'))
 const SleepAgeTest = lazy(() => import('./components/SleepAgeTest'))
 const TermsScreen = lazy(() => import('./components/TermsScreen'))
 const PrivacyScreen = lazy(() => import('./components/PrivacyScreen'))
@@ -91,12 +94,13 @@ function App() {
           {dataPage && <LoadStatus store={store} />}
           {store.ready && !store.issue && page === 'home' && <SleepCycleCalculator key={storeKey} store={store} />}
           {store.ready && !store.issue && page === 'log' && <SleepLog key={storeKey} store={store} />}
+          {store.ready && !store.issue && page === 'log' && <NightLab key={'report-'+storeKey} store={store} />}
           {page === 'account' && <>
             {account.callbackError && <p role="alert" className="sync-alert">{account.callbackError}</p>}
-            <AccountScreen><SyncSettings key={account.user?.id} store={store} /></AccountScreen>
+            <AccountScreen><SyncSettings key={account.user?.id} store={store} />{account.user && <PlusBeta key={account.user.id} owner={account.user.id}/>}</AccountScreen>
           </>}
           {page === 'sleep-test' && <SleepAgeTest />}
-          {page === 'store' && <StoreScreen />}
+          {page === 'store' && <><StoreScreen /><BrandShop /></>}
           {page === 'guide' && <MoreScreen onOpenSleepTest={() => { location.hash = 'sleep-test' }}
             onOpenPrivacy={() => { location.hash = 'privacy' }} />}
           {page === 'privacy' && <PrivacyScreen />}
