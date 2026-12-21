@@ -11,12 +11,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with:
           node-version: 24
       - run: node --test tests/pogeun-release.test.mjs
       - run: npm ci --ignore-scripts --no-fund --no-audit
       - run: npm run verify
+      - name: Browser interactions
+        run: |
+          npm install --no-save --ignore-scripts --no-fund --no-audit playwright-core@1.56.1
+          CHROME_PATH=$(which google-chrome) node checks/browser.mjs
+  native-contracts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Swift API
+        run: |
+          swiftc native/ios/MemberClient.swift checks/MemberCheck.swift -o check-member
+          ./check-member
+      - name: Java API
+        if: always()
+        run: |
+          curl -fsSL https://repo.maven.apache.org/maven2/org/json/json/20240303/json-20240303.jar -o json.jar
+          javac -cp json.jar -d . native/android/MemberClient.java checks/MemberCheck.java
+          java -cp .:json.jar cloud.pogeun.app.MemberCheck
