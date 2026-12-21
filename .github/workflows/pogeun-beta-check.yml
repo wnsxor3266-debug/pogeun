@@ -2,6 +2,7 @@ name: Pogeun beta verification
 on:
   push:
     branches: [feature/pogeun-07-11]
+    paths: [".github/workflows/pogeun-beta-check.yml", "checks/release.txt"]
   workflow_dispatch:
 permissions:
   contents: read
