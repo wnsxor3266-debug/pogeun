@@ -1,3 +1,4 @@
+import { observeSync } from './resumeSync.js'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { PlanOption } from './remSleep'
 import { loadPlan, storePlan } from './sleepPlan'
@@ -71,6 +72,34 @@ export function useSleepStore() {
     return () => { requests.current++ }
   }, [refresh])
 
+  const writeCycle = useRef(0)
+  useEffect(() => {
+    if (!owner || !current || !synced || issue || pending) return
+    const epoch = generation.current
+    const writes = writeCycle.current
+    return observeSync({
+      target: window, page: document,
+      busy: () => lock.current || generation.current !== epoch || writes !== writeCycle.current,
+      read: () => readCloud(owner),
+      accept: (next: Snapshot) => {
+        if (next.owner !== owner || next.revision === current.revision) return
+        // Never import guest data when consent is withdrawn on another device.
+        if (!next.revision) {
+          setSnapshot(next)
+          setIssue('다른 기기에서 동기화를 껐어요. 최신 상태를 확인해 주세요.')
+          return
+        }
+        setSnapshot(next)
+      },
+      fail: (error: unknown) => {
+        if (error instanceof Error && error.message === sessionFailure) {
+          setSnapshot(null)
+          setIssue(sessionFailure)
+        } else setIssue(readFailure)
+      },
+    })
+  }, [current, owner, synced, issue, pending])
+
   // Only guest data uses browser storage. A confirmed server write is required
   // before a cloud change appears in this tab or a success message is shown.
   useEffect(() => {
@@ -87,6 +116,7 @@ export function useSleepStore() {
   async function write(data: SleepData | null) {
     if (!owner || !current || issue || lock.current) throw new Error(issue || saveFailure)
     const id = generation.current
+    writeCycle.current++
     lock.current = true
     setPending(true)
     try {
