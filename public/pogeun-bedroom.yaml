@@ -47,8 +47,8 @@ blueprint:
           filter:
             - domain: cover
               device_class: curtain
-mode: parallel
-max: 4
+mode: queued
+max: 5
 variables:
   selected_curtains: !input curtains
   wake_entity: !input wake
@@ -61,10 +61,6 @@ trigger:
   - platform: time
     at: !input wake
     id: wake
-  - platform: state
-    entity_id: !input enabled
-    to: "off"
-    id: cancel
 condition: []
 action:
   - choose:
@@ -75,26 +71,18 @@ action:
             entity_id: !input enabled
             state: "on"
         sequence:
-          - if:
-              - condition: not
-                conditions:
-                  - condition: state
-                    entity_id: !input person
-                    state: home
-            then:
-              - service: input_boolean.turn_off
-                target:
-                  entity_id: !input enabled
-              - stop: 집을 비워 수면 모드를 해제했습니다.
+          - service: input_boolean.turn_off
+            target:
+              entity_id: !input enabled
+          - condition: state
+            entity_id: !input person
+            state: home
           - service: light.turn_on
             target:
               entity_id: !input lamps
             data:
               brightness_pct: 5
           - delay: "00:00:02"
-          - condition: state
-            entity_id: !input enabled
-            state: "on"
           - condition: state
             entity_id: !input person
             state: home
@@ -126,13 +114,11 @@ action:
               {{ t not in ['unknown','unavailable','none',''] and
                  ((as_timestamp(today_at(t)) - as_timestamp(now())) % 86400) > 1800 }}
         sequence:
+          - condition: state
+            entity_id: !input asleep
+            state: "on"
           - service: light.turn_off
             target:
               entity_id: !input lamps
             data:
               transition: 20
-  - condition: trigger
-    id: wake
-  - service: input_boolean.turn_off
-    target:
-      entity_id: !input enabled
